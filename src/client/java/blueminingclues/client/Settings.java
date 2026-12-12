@@ -1,0 +1,213 @@
+package blueminingclues.client;
+
+import com.google.gson.Gson;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
+import net.fabricmc.loader.api.FabricLoader;
+
+public class Settings {
+    public boolean popup = true;
+    public boolean sound = true;
+    public boolean previews = true;
+    public boolean buttons = true;
+    public boolean locking = true;
+    public boolean beam = true;
+    public boolean tracer = false;
+    public boolean throughWalls = true;
+    public int style = 2; // 0 outline, 1 filled, 2 both
+    public int waypointColor = 0x55FF55;
+    public int etherColor = 0x55FFFF;
+    public int corpseColor = 0xFF55FF;
+    public int accentColor = 0x8B87D9;
+    public int panelColor = 0x17161C;
+    public int textColor = 0xE0E0E0;
+    public boolean statsDisplay = true;
+    public boolean pingDisplay = true;
+    public boolean lookOutline = true;
+    public int lookStyle = 2;
+    public int lookColor = 0x8B87D9;
+    public boolean tpsDisplay = true;
+    public boolean fpsDisplay = true;
+    public java.util.Map<String, int[]> hud = new java.util.HashMap<>();
+    public boolean noCursorReset = true;
+    public boolean scrollTooltips = true;
+    public boolean scrollLock = false;
+    public boolean noFire;
+    public boolean noEntityFire;
+    public boolean noBreakParticles;
+    public boolean noExplosions;
+    public boolean noFog;
+    public boolean noBossBar;
+    public boolean noArmorBar;
+    public boolean noFoodBar;
+    public boolean noEffects;
+    public boolean noItemName;
+    public boolean noDeadEntities;
+    public boolean noLightning;
+    public boolean noFallingBlocks;
+    public boolean noXpOrbs;
+    public boolean noNausea;
+    public boolean noOverlays;
+    public boolean noStuckArrows;
+    public java.util.Map<String, Integer> hotkeys = new java.util.HashMap<>();
+    public Set<String> disabledHotkeys = new HashSet<>();
+    public boolean noParticles;
+    public int entityRange = 0; // blocks, 0 means no limit
+    public Performance.Video savedVideo;
+    public int hideArmor = 0; // off, just me, other players, everyone
+    public boolean helmetOnly;
+    public int playerSize = 100; // percent
+    public boolean tabsRight;
+    public java.util.Map<String, Colors.Look> looks = new java.util.HashMap<>();
+    public boolean crosshair;
+    public int crosshairStyle = 0;
+    public int crosshairSize = 8;
+    public int crosshairGap = 4;
+    public int crosshairThickness = 2;
+    public boolean crosshairDot;
+    public boolean crosshairOutline = true;
+    public boolean crosshairThirdBack;
+    public boolean crosshairThirdFront;
+    public boolean crosshairDebug;
+    public boolean crosshairSpectator;
+    public boolean crosshairHidden;
+    public boolean crosshairMenus;
+    public int[] crosshairPixels;
+    public int crosshairPixelSize = 2;
+    public boolean profit = true;
+    public boolean profitSplit;
+    public int profitPrices; // instant sell, sell offer, NPC
+    public int profitLines = 8;
+    public boolean collections = true;
+    public boolean collectionBar = true;
+    public int collectionGoal; // whole collection, next tier
+    public java.util.List<String> trackedCollections = new java.util.ArrayList<>();
+    public boolean collectionNumbers = true;
+    public boolean collectionHourly;
+    public boolean commissions = true;
+    public boolean commissionHelp = true;
+    public int commissionFormat; // percent, count
+    public boolean kingTracker = true;
+    public boolean kingEverywhere;
+    public java.util.List<String> kingsVisited = new java.util.ArrayList<>();
+    public boolean powder = true;
+    public boolean powderMithril = true;
+    public boolean powderGemstone = true;
+    public boolean powderGlacite = true;
+    public boolean powderNumbers = true;
+    public boolean powderHourly = true;
+    public boolean powderBar = true;
+    public boolean powderCorpses = true;
+    public int goalMithril;
+    public int goalGemstone;
+    public int goalGlacite;
+    public boolean chestTracker = true;
+    public boolean chestHighlight = true;
+    public boolean chestTracer;
+    public boolean events = true;
+    public boolean eventsEverywhere;
+    public boolean itemSearch = true;
+    public boolean mineshaftEntrance = true;
+    public boolean mineshaftCorpses = true;
+    public boolean hollowsWaypoints = true;
+    public boolean minimap = true;
+    public int mapSize = 150;
+    public boolean campWaypoints = true;
+    public boolean campCommissions = true;
+    public boolean campLine = true;
+    public java.util.List<String> mutedGroups = new java.util.ArrayList<>();
+    public java.util.List<String> mutedSounds = new java.util.ArrayList<>();
+    public boolean hotmPresets = true;
+    public java.util.List<Hotm.Preset> hotmSaved = new java.util.ArrayList<>();
+    public boolean roulette = true;
+    public java.util.Set<String> rouletteDrops = new java.util.LinkedHashSet<>();
+    public int rouletteSeconds = 4;
+    public int rouletteVolume = 40;
+    public int rouletteMagicFind;
+    public boolean rouletteHideMessage = true;
+    public boolean rouletteOnlyHit = true;
+    public boolean rouletteDungeon = true;
+    public boolean rouletteKuudra = true;
+    public boolean rouletteDragons = true;
+    public boolean rouletteGifts = true;
+    public boolean rouletteSacks = true;
+    public boolean rouletteMeter = true;
+    public java.util.Map<String, RewardChests.Meter> rouletteMeters = new java.util.HashMap<>();
+    public boolean scatha = true;
+    public boolean scathaTimer = true;
+    public boolean scathaTimerOnKill;
+    public boolean scathaSound = true;
+    public int scathaKills;
+    public int wormKills;
+    public int scathaSincePet;
+    public int scathaPets;
+    public int scathaMagicFind;
+    public int scathaTry;
+    public boolean bestiary = true;
+    public java.util.List<String> trackedBestiary = new java.util.ArrayList<>();
+    public java.util.Map<String, Bestiary.Mob> bestiaryProgress = new java.util.LinkedHashMap<>();
+    public boolean hollowsScanner;
+    public boolean autoUpdate = true;
+    public boolean splits = true;
+    public boolean splitList = true;
+    public int splitStart; // last run ends, first crystal
+    public int splitEnd; // loot claimed, last crystal placed
+    public long splitBest;
+    public java.util.Map<String, Long> splitBestTimes = new java.util.LinkedHashMap<>();
+    public java.util.Map<String, Boolean> menuSections = new java.util.HashMap<>();
+    public String menuTitle = "blueminingclues";
+    public int menuWidth = 330;
+    public int menuHeight = 340;
+    public int menuRow = 19;
+    public int menuCorner = 4;
+    public int menuOpacity = 96;
+    public boolean menuShadow = true;
+    public boolean menuBorder = true;
+    public boolean menuBlur = true;
+    public boolean menuHeadings = true;
+    public int menuX;
+    public int menuY;
+    public HandModelConfig hand = new HandModelConfig();
+    public boolean fullbright = false;
+    public boolean etherwarp = true;
+    public boolean corpses = true;
+    public boolean corpseBeam = true;
+    public boolean party = false;
+    public boolean partyWarp = true;
+    public boolean partyAllInvite = true;
+    public boolean partyTransfer = false;
+    public boolean partyCoords = true;
+    public int radius = 3;
+    public Set<Integer> lockedSlots = new HashSet<>();
+    public Set<String> protectedItems = new HashSet<>();
+
+    private static Settings instance;
+
+    public static Settings get() {
+        if (instance == null) {
+            try {
+                if (Files.exists(file())) {
+                    instance = new Gson().fromJson(Files.readString(file()), Settings.class);
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            if (instance == null) instance = new Settings();
+        }
+        return instance;
+    }
+
+    public static void save() {
+        try {
+            Files.writeString(file(), new Gson().toJson(get()));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("blueminingclues-settings.json");
+    }
+}

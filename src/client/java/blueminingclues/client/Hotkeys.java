@@ -1,0 +1,149 @@
+package blueminingclues.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+// Optional keys for every feature
+public class Hotkeys {
+    public static final String SETTINGS = "Open settings";
+    public static final String LOCK = "Lock slot";
+    public static final String PROTECT = "Protect item";
+
+    // "on" is null for one-off actions
+    public record Feature(String name, BooleanSupplier on, Runnable run) {}
+
+    public static final List<Feature> features = new ArrayList<>();
+    private static final Set<String> held = new HashSet<>();
+
+    public static boolean enabled(String name) {
+        return !Settings.get().disabledHotkeys.contains(name);
+    }
+
+    public static void init() {
+        Settings s = Settings.get();
+        action("Open saved routes", () -> Minecraft.getInstance().gui.setScreen(new RoutesScreen(null)));
+        action("Add waypoint here", Waypoints::add);
+        action("Restart routes", Waypoints::restart);
+        action("All / sequence (this island)", Waypoints::toggleShowAll);
+        toggle("Ability popup", () -> s.popup, () -> s.popup = !s.popup);
+        toggle("Ability sound", () -> s.sound, () -> s.sound = !s.sound);
+        toggle("Storage previews", () -> s.previews, () -> s.previews = !s.previews);
+        toggle("Item locking", () -> s.locking, () -> s.locking = !s.locking);
+        toggle("Inventory buttons", () -> s.buttons, () -> s.buttons = !s.buttons);
+        toggle("Fullbright", () -> s.fullbright, () -> s.fullbright = !s.fullbright);
+        toggle("Mining stats", () -> s.statsDisplay, () -> s.statsDisplay = !s.statsDisplay);
+        toggle("Ping display", () -> s.pingDisplay, () -> s.pingDisplay = !s.pingDisplay);
+        toggle("TPS display", () -> s.tpsDisplay, () -> s.tpsDisplay = !s.tpsDisplay);
+        toggle("FPS display", () -> s.fpsDisplay, () -> s.fpsDisplay = !s.fpsDisplay);
+        toggle("Looking-at highlight", () -> s.lookOutline, () -> s.lookOutline = !s.lookOutline);
+        toggle("Ether warp overlay", () -> s.etherwarp, () -> s.etherwarp = !s.etherwarp);
+        toggle("Corpse highlight", () -> s.corpses, () -> s.corpses = !s.corpses);
+        toggle("Corpse beam", () -> s.corpseBeam, () -> s.corpseBeam = !s.corpseBeam);
+        toggle("Waypoint beam", () -> s.beam, () -> s.beam = !s.beam);
+        toggle("Waypoint tracer", () -> s.tracer, () -> s.tracer = !s.tracer);
+        toggle("Waypoints through walls", () -> s.throughWalls, () -> s.throughWalls = !s.throughWalls);
+        toggle("Party commands", () -> s.party, () -> s.party = !s.party);
+        toggle("No cursor reset", () -> s.noCursorReset, () -> s.noCursorReset = !s.noCursorReset);
+        toggle("Scrollable tooltips", () -> s.scrollTooltips, () -> s.scrollTooltips = !s.scrollTooltips);
+        toggle("Hotbar scroll lock", () -> s.scrollLock, () -> s.scrollLock = !s.scrollLock);
+        toggle("Custom crosshair", () -> s.crosshair, () -> s.crosshair = !s.crosshair);
+        toggle("Crosshair: In third person (behind)", () -> s.crosshairThirdBack, () -> s.crosshairThirdBack = !s.crosshairThirdBack);
+        toggle("Crosshair: In third person (front)", () -> s.crosshairThirdFront, () -> s.crosshairThirdFront = !s.crosshairThirdFront);
+        toggle("Crosshair: With the F3 crosshair", () -> s.crosshairDebug, () -> s.crosshairDebug = !s.crosshairDebug);
+        toggle("Crosshair: In spectator mode", () -> s.crosshairSpectator, () -> s.crosshairSpectator = !s.crosshairSpectator);
+        toggle("Crosshair: With HUD hidden (F1)", () -> s.crosshairHidden, () -> s.crosshairHidden = !s.crosshairHidden);
+        toggle("Crosshair: Over menus and chat", () -> s.crosshairMenus, () -> s.crosshairMenus = !s.crosshairMenus);
+        toggle("Profit tracker", () -> s.profit, () -> s.profit = !s.profit);
+        toggle("Profit tracker: separate gemstones", () -> s.profitSplit, () -> s.profitSplit = !s.profitSplit);
+        action("Reset profit tracker", Profit::reset);
+        toggle("Collection tracker", () -> s.collections, () -> s.collections = !s.collections);
+        toggle("Collection progress bar", () -> s.collectionBar, () -> s.collectionBar = !s.collectionBar);
+        toggle("Collection exact numbers", () -> s.collectionNumbers, () -> s.collectionNumbers = !s.collectionNumbers);
+        toggle("Collection items per hour", () -> s.collectionHourly, () -> s.collectionHourly = !s.collectionHourly);
+        toggle("Commission display", () -> s.commissions, () -> s.commissions = !s.commissions);
+        toggle("Commissions as counts", () -> s.commissionFormat == 1, () -> s.commissionFormat = s.commissionFormat == 1 ? 0 : 1);
+        toggle("King Talisman tracker", () -> s.kingTracker, () -> s.kingTracker = !s.kingTracker);
+        toggle("Powder tracker", () -> s.powder, () -> s.powder = !s.powder);
+        toggle("Powder: Mithril", () -> s.powderMithril, () -> s.powderMithril = !s.powderMithril);
+        toggle("Powder: Gemstone", () -> s.powderGemstone, () -> s.powderGemstone = !s.powderGemstone);
+        toggle("Powder: Glacite", () -> s.powderGlacite, () -> s.powderGlacite = !s.powderGlacite);
+        action("Reset powder tracker", Powder::reset);
+        toggle("Nucleus run timer", () -> s.splits, () -> s.splits = !s.splits);
+        action("Restart nucleus timer", Splits::restart);
+        toggle("Treasure chest tracker", () -> s.chestTracker, () -> s.chestTracker = !s.chestTracker);
+        toggle("Mining event display", () -> s.events, () -> s.events = !s.events);
+        toggle("Mineshaft entrance", () -> s.mineshaftEntrance, () -> s.mineshaftEntrance = !s.mineshaftEntrance);
+        toggle("Corpse spots", () -> s.mineshaftCorpses, () -> s.mineshaftCorpses = !s.mineshaftCorpses);
+        toggle("Hollows waypoints", () -> s.hollowsWaypoints, () -> s.hollowsWaypoints = !s.hollowsWaypoints);
+        toggle("Hollows structure scanner", () -> s.hollowsScanner, () -> s.hollowsScanner = !s.hollowsScanner);
+        toggle("Hollows minimap", () -> s.minimap, () -> s.minimap = !s.minimap);
+        toggle("Base camp waypoints", () -> s.campWaypoints, () -> s.campWaypoints = !s.campWaypoints);
+        toggle("Base camp commissions", () -> s.campCommissions, () -> s.campCommissions = !s.campCommissions);
+        toggle("Mute corpse ping", () -> s.mutedGroups.contains(Sounds.CORPSE_PING),
+                () -> Sounds.toggleGroup(Sounds.CORPSE_PING));
+        toggle("HOTM presets", () -> s.hotmPresets, () -> s.hotmPresets = !s.hotmPresets);
+        toggle("Drop roulette", () -> s.roulette, () -> s.roulette = !s.roulette);
+        toggle("Scatha tracker", () -> s.scatha, () -> s.scatha = !s.scatha);
+        toggle("Bestiary tracker", () -> s.bestiary, () -> s.bestiary = !s.bestiary);
+        toggle("Hide fire on screen", () -> s.noFire, () -> s.noFire = !s.noFire);
+        toggle("Hide fire on mobs", () -> s.noEntityFire, () -> s.noEntityFire = !s.noEntityFire);
+        toggle("Hide break particles", () -> s.noBreakParticles, () -> s.noBreakParticles = !s.noBreakParticles);
+        toggle("Hide explosions", () -> s.noExplosions, () -> s.noExplosions = !s.noExplosions);
+        toggle("Hide all particles", () -> s.noParticles, () -> s.noParticles = !s.noParticles);
+        toggle("Hide fog", () -> s.noFog, () -> s.noFog = !s.noFog);
+        toggle("Hide lightning", () -> s.noLightning, () -> s.noLightning = !s.noLightning);
+        toggle("Hide falling blocks", () -> s.noFallingBlocks, () -> s.noFallingBlocks = !s.noFallingBlocks);
+        toggle("Hide XP orbs", () -> s.noXpOrbs, () -> s.noXpOrbs = !s.noXpOrbs);
+        toggle("Hide dying mobs", () -> s.noDeadEntities, () -> s.noDeadEntities = !s.noDeadEntities);
+        toggle("Hide stuck arrows", () -> s.noStuckArrows, () -> s.noStuckArrows = !s.noStuckArrows);
+        toggle("Hide nausea", () -> s.noNausea, () -> s.noNausea = !s.noNausea);
+        toggle("Hide screen overlays", () -> s.noOverlays, () -> s.noOverlays = !s.noOverlays);
+        toggle("Hide boss bar", () -> s.noBossBar, () -> s.noBossBar = !s.noBossBar);
+        toggle("Hide armor bar", () -> s.noArmorBar, () -> s.noArmorBar = !s.noArmorBar);
+        toggle("Hide food bar", () -> s.noFoodBar, () -> s.noFoodBar = !s.noFoodBar);
+        toggle("Hide potion effects", () -> s.noEffects, () -> s.noEffects = !s.noEffects);
+        toggle("Hide held item name", () -> s.noItemName, () -> s.noItemName = !s.noItemName);
+
+        action("Hide armor (next mode)", Players::cycleArmor);
+        toggle("Only hide helmets", () -> s.helmetOnly, () -> s.helmetOnly = !s.helmetOnly);
+
+        ClientTickEvents.END_CLIENT_TICK.register(Hotkeys::tick);
+    }
+
+    private static void action(String name, Runnable run) {
+        features.add(new Feature(name, null, run));
+    }
+
+    private static void toggle(String name, BooleanSupplier on, Runnable flip) {
+        features.add(new Feature(name, on, flip));
+    }
+
+    private static void tick(Minecraft client) {
+        for (Feature feature : features) {
+            Integer key = Settings.get().hotkeys.get(feature.name());
+            if (key == null) continue;
+            if (!InputConstants.isKeyDown(client.getWindow(), key)) {
+                held.remove(feature.name());
+                continue;
+            }
+            // Act once per press, and never while a menu or chat is open
+            if (!held.add(feature.name())) continue;
+            if (client.player == null || client.gui.screen() != null || !enabled(feature.name())) continue;
+
+            feature.run().run();
+            Settings.save();
+            if (feature.on() != null) {
+                client.player.sendSystemMessage(Component.literal("[blueminingclues] " + feature.name() + ": "
+                        + (feature.on().getAsBoolean() ? "ON" : "OFF")).withStyle(ChatFormatting.AQUA));
+            }
+        }
+    }
+}

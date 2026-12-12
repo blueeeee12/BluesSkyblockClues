@@ -1,0 +1,243 @@
+// Ordered route idea adapted from Skyblocker's waypoints (LGPL-3.0)
+// https://github.com/SkyblockerMod/Skyblocker
+package blueminingclues.client;
+
+import com.google.gson.Gson;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+public class Waypoints {
+    public record Point(int x, int y, int z) {}
+
+    public static class Route {
+        public String name = "Route";
+        public String island = "";
+        public boolean show = true;
+        // Every point at once, instead of one after another
+        public boolean showAll = false;
+        public List<Point> points = new ArrayList<>();
+        transient int current = 0;
+    }
+
+    public static final List<Route> routes = new ArrayList<>();
+    // The route that add, remove and copy work on
+    public static int selected = 0;
+    private static String lastArea = "";
+
+    public static void init() {
+        load();
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player == null) return;
+            // Start every route over after changing islands
+            if (!Stats.area().equals(lastArea)) {
+                lastArea = Stats.area();
+                routes.forEach(route -> route.current = 0);
+            }
+
+            // Move to the next waypoint when close enough
+            double radius = Settings.get().radius;
+            for (Route route : routes) {
+                if (!visible(route)) continue;
+                Point p = route.points.get(route.current % route.points.size());
+                if (client.player.position().distanceToSqr(p.x() + 0.5, p.y() + 1, p.z() + 0.5) <= radius * radius) {
+                    route.current = (route.current + 1) % route.points.size();
+                }
+            }
+        });
+
+        LevelRenderEvents.BEFORE_GIZMOS.register(context -> draw());
+
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> dispatcher.register(
+                ClientCommands.literal("wp")
+                        .then(ClientCommands.literal("add").executes(c -> { add(); return 1; }))
+                        .then(ClientCommands.literal("remove").executes(c -> { removeLast(); return 1; }))
+                        .then(ClientCommands.literal("restart").executes(c -> { restart(); return 1; }))
+                        .then(ClientCommands.literal("clear").executes(c -> { clear(); return 1; }))));
+    }
+
+    private static boolean visible(Route route) {
+        return route.show && !route.points.isEmpty() && route.island.equals(Stats.area());
+    }
+
+    private static void draw() {
+        Minecraft mc = Minecraft.getInstance();
+        Settings s = Settings.get();
+        if (mc.player == null) return;
+
+        for (Route route : routes) {
+            if (!visible(route)) continue;
+            int next = route.current % route.points.size();
+            for (int i = 0; i < route.points.size(); i++) {
+                if (!route.showAll && i != next) continue;
+                Point p = route.points.get(i);
+                Draw.box(new AABB(new BlockPos(p.x(), p.y(), p.z())), Colors.argb("waypoint"), s.throughWalls);
+                if (s.beam) Draw.beam(p.x() + 0.5, p.y() + 1, p.z() + 0.5, Colors.argb("beam"), s.throughWalls);
+
+                // The tracer only points at the next one
+                if (s.tracer && i == next) {
+                    // Start from the camera, not the player, so crouching can't make it trail
+                    Camera camera = mc.gameRenderer.mainCamera();
+                    var look = camera.forwardVector();
+                    Vec3 start = camera.position().add(look.x(), look.y(), look.z());
+                    Vec3 end = new Vec3(p.x() + 0.5, p.y() + 0.5, p.z() + 0.5);
+                    Gizmos.line(start, end, Colors.argb("tracer"), 2.0f).setAlwaysOnTop();
+                }
+            }
+        }
+    }
+
+    public static void rename(Route route, String name) {
+        if (route == null || name.isBlank()) return;
+        route.name = name.trim();
+        save();
+    }
+
+    // Switches every route on this island between all points and one at a time
+    public static void toggleShowAll() {
+        List<Route> here = routes.stream().filter(r -> r.island.equals(Stats.area())).toList();
+        boolean all = here.stream().anyMatch(r -> !r.showAll);
+        here.forEach(r -> r.showAll = all);
+        save();
+        say(all ? "Showing all waypoints" : "Showing waypoints in sequence");
+    }
+
+    public static Route selectedRoute() {
+        return selected >= 0 && selected < routes.size() ? routes.get(selected) : null;
+    }
+
+    public static void create(String name) {
+        Route route = new Route();
+        route.name = name.isBlank() ? "Route " + (routes.size() + 1) : name.trim();
+        route.island = Stats.area();
+        routes.add(route);
+        selected = routes.size() - 1;
+        save();
+    }
+
+    public static void delete(Route route) {
+        routes.remove(route);
+        selected = 0;
+        save();
+    }
+
+    // Adds the block you are standing on to the selected route
+    public static void add() {
+        if (selectedRoute() == null) create("");
+        Route route = selectedRoute();
+        if (!route.island.equals(Stats.area())) {
+            say(route.name + " is for " + islandName(route) + ", not this island");
+            return;
+        }
+        BlockPos pos = Minecraft.getInstance().player.blockPosition().below();
+        route.points.add(new Point(pos.getX(), pos.getY(), pos.getZ()));
+        save();
+        say("Added waypoint " + route.points.size() + " to " + route.name);
+    }
+
+    public static void removeLast() {
+        Route route = selectedRoute();
+        if (route == null || route.points.isEmpty()) return;
+        route.points.remove(route.points.size() - 1);
+        route.current = 0;
+        save();
+        say("Removed the last waypoint from " + route.name);
+    }
+
+    public static void clear() {
+        Route route = selectedRoute();
+        if (route == null) return;
+        route.points.clear();
+        route.current = 0;
+        save();
+        say("Cleared " + route.name);
+    }
+
+    public static void restart() {
+        routes.forEach(route -> route.current = 0);
+    }
+
+    public static void moveHere() {
+        Route route = selectedRoute();
+        if (route == null) return;
+        route.island = Stats.area();
+        save();
+        say(route.name + " is now for " + islandName(route));
+    }
+
+    public static String islandName(Route route) {
+        return route.island.isEmpty() ? "no island" : route.island;
+    }
+
+    public static void copy() {
+        Route route = selectedRoute();
+        if (route == null) return;
+        Minecraft.getInstance().keyboardHandler.setClipboard(new Gson().toJson(route.points));
+        say("Copied " + route.name);
+    }
+
+    public static void paste(String name) {
+        try {
+            Point[] points = new Gson().fromJson(Minecraft.getInstance().keyboardHandler.getClipboard(), Point[].class);
+            List<Point> imported = new ArrayList<>(Arrays.asList(points));
+            create(name);
+            selectedRoute().points = imported;
+            save();
+            say("Imported " + imported.size() + " waypoints");
+        } catch (Exception e) {
+            say("The clipboard doesn't contain a route");
+        }
+    }
+
+    private static Path file(String name) {
+        return FabricLoader.getInstance().getConfigDir().resolve(name);
+    }
+
+    private static void load() {
+        try {
+            Path saved = file("blueminingclues-routes.json");
+            Path old = file("blueminingclues-route.json");
+            if (Files.exists(saved)) {
+                routes.addAll(Arrays.asList(new Gson().fromJson(Files.readString(saved), Route[].class)));
+            } else if (Files.exists(old)) {
+                // Keep the single route from the earlier version
+                Route route = new Route();
+                route.name = "Route 1";
+                route.points = new ArrayList<>(Arrays.asList(
+                        new Gson().fromJson(Files.readString(old), Point[].class)));
+                routes.add(route);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void save() {
+        try {
+            Files.writeString(file("blueminingclues-routes.json"), new Gson().toJson(routes));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private static void say(String text) {
+        Minecraft.getInstance().player.sendSystemMessage(
+                Component.literal("[blueminingclues] " + text).withStyle(ChatFormatting.AQUA));
+    }
+}

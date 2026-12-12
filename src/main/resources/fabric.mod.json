@@ -1,0 +1,39 @@
+{
+	"schemaVersion": 1,
+	"id": "blueminingclues",
+	"version": "${version}",
+	"name": "blueminingclues",
+	"description": "A Hypixel SkyBlock mod mainly about mining, with some quality-of-life features.",
+	"authors": [
+		"blueypatooty"
+	],
+	"contact": {
+		"homepage": "https://github.com/blueeeee12/bluesminingclues",
+		"sources": "https://github.com/blueeeee12/bluesminingclues",
+		"issues": "https://github.com/blueeeee12/bluesminingclues/issues"
+	},
+	"license": "GPL-3.0-only",
+	"icon": "assets/blueminingclues/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"blueminingclues.BlueMiningClues"
+		],
+		"client": [
+			"blueminingclues.client.BlueMiningCluesClient"
+		]
+	},
+	"mixins": [
+		"blueminingclues.mixins.json",
+		{
+			"config": "blueminingclues.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

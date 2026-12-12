@@ -1,0 +1,57 @@
+package blueminingclues.client;
+
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+// Positions and drawing for the movable on-screen text
+public class Hud {
+    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "minimap", "scatha", "roulette", "splits");
+
+    public static int[] defaultPos(String name) {
+        return switch (name) {
+            case "stats" -> new int[] {5, 5};
+            case "ping" -> new int[] {5, 60};
+            case "tps" -> new int[] {5, 72};
+            case "profit" -> new int[] {5, 100};
+            case "collections" -> new int[] {200, 5};
+            case "commissions" -> new int[] {200, 110};
+            case "king" -> new int[] {200, 200};
+            case "powder" -> new int[] {110, 5};
+            case "chests" -> new int[] {110, 130};
+            case "events" -> new int[] {5, 200};
+            case "scatha" -> new int[] {110, 155};
+            case "minimap" -> new int[] {320, 5};
+            case "roulette" -> new int[] {290, 90};
+            case "splits" -> new int[] {250, 140};
+            default -> new int[] {5, 84};
+        };
+    }
+
+    public static int[] saved(String name) {
+        return Settings.get().hud.computeIfAbsent(name, Hud::defaultPos);
+    }
+
+    public static int x(String name, int screenWidth) {
+        int x = saved(name)[0];
+        return Math.clamp(x, 0, Math.max(0, screenWidth - 20));
+    }
+
+    public static int y(String name, int screenHeight) {
+        int y = saved(name)[1];
+        return Math.clamp(y, 0, Math.max(0, screenHeight - 10));
+    }
+
+    public static boolean editing() {
+        return Minecraft.getInstance().gui.screen() instanceof HudEditScreen;
+    }
+
+    public static void draw(GuiGraphicsExtractor graphics, String name, List<String> lines) {
+        int x = x(name, graphics.guiWidth());
+        int y = y(name, graphics.guiHeight());
+        for (int i = 0; i < lines.size(); i++) {
+            graphics.text(Minecraft.getInstance().font, lines.get(i), x, y + i * 10,
+                    Colors.argb(name), true);
+        }
+    }
+}
