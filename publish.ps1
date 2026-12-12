@@ -45,7 +45,9 @@ if ($LASTEXITCODE -ne 0) {
 git add -A; Check "git add"
 git commit --allow-empty -m $notes; Check "git commit"
 git tag -f "v$version"; Check "git tag"
-git push --atomic origin main "v$version"; Check "Uploading to GitHub"
+git push origin main; Check "Uploading to GitHub"
+# The tag goes up on its own, so GitHub notices it and starts the release
+git push origin "v$version"; Check "Uploading the version tag"
 
 Write-Host ""
 Write-Host "Sent. GitHub is building the release now; it takes a few minutes:"
