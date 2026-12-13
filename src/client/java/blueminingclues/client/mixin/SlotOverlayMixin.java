@@ -3,7 +3,6 @@ package blueminingclues.client.mixin;
 import blueminingclues.client.Hotm;
 import blueminingclues.client.ItemLocking;
 import blueminingclues.client.ItemSearch;
-import blueminingclues.client.RewardChests;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
@@ -20,7 +19,7 @@ public class SlotOverlayMixin {
             CallbackInfo ci) {
         Hotm.drawSlot(graphics, slot);
         ItemLocking.drawSlot(graphics, slot);
+        blueminingclues.client.GearKeys.drawSlot(graphics, slot);
         ItemSearch.drawSlot(graphics, slot);
-        RewardChests.drawSlot(graphics, slot);
     }
 }

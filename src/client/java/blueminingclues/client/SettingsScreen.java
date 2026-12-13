@@ -383,6 +383,10 @@ public class SettingsScreen extends Screen {
         header("Heart of the Mountain presets");
         toggle("Enabled", () -> s.hotmPresets, () -> s.hotmPresets = !s.hotmPresets);
         button("Saved presets", () -> "Open", () -> minecraft.gui.setScreen(new HotmScreen(this)));
+        header("Mining helpers");
+        toggle("Precision Mining spot", () -> s.precision, () -> s.precision = !s.precision); swatch("precision");
+        colorRow("Precision color when aimed at", "precisionHit");
+        toggle("Lantern and wisp radius", () -> s.orbRadius, () -> s.orbRadius = !s.orbRadius); swatch("orb");
         header("Teleporting");
         toggle("Ether warp overlay", () -> s.etherwarp, () -> s.etherwarp = !s.etherwarp); swatch("ether");
         colorRow("Ether warp blocked", "etherBlocked");
@@ -444,6 +448,7 @@ public class SettingsScreen extends Screen {
         toggle("Line to next chest", () -> s.chestTracer, () -> s.chestTracer = !s.chestTracer);
         colorRow("Open first color", "chestNext");
         colorRow("Other chest color", "chest");
+        toggle("Lock picking helper", () -> s.chestHelper, () -> s.chestHelper = !s.chestHelper); swatch("chestSpot");
         header("Mining events");
         toggle("Event display", () -> s.events, () -> s.events = !s.events); swatch("events");
         toggle("Show on every island", () -> s.eventsEverywhere, () -> s.eventsEverywhere = !s.eventsEverywhere);
@@ -492,6 +497,8 @@ public class SettingsScreen extends Screen {
         toggle("Possible corpse spots", () -> s.mineshaftCorpses, () -> s.mineshaftCorpses = !s.mineshaftCorpses);
         swatch("corpseSpot");
         toggle("Corpse highlight", () -> s.corpses, () -> s.corpses = !s.corpses); swatch("corpse");
+        toggle("Corpse ESP (through walls, ban risk)", () -> s.corpseEsp, () -> s.corpseEsp = !s.corpseEsp);
+        toggle("Line to nearest ESP corpse", () -> s.corpseEspLine, () -> s.corpseEspLine = !s.corpseEspLine);
         toggle("Corpse beam", () -> s.corpseBeam, () -> s.corpseBeam = !s.corpseBeam); swatch("corpseBeam");
         header("Crystal Hollows");
         toggle("Wishing Compass solver", () -> s.compassSolver, () -> s.compassSolver = !s.compassSolver);
@@ -528,32 +535,6 @@ public class SettingsScreen extends Screen {
         toggle("Hide explosions", () -> s.noExplosions, () -> s.noExplosions = !s.noExplosions);
         toggle("Hide block break particles", () -> s.noBreakParticles, () -> s.noBreakParticles = !s.noBreakParticles);
         toggle("Hide falling blocks", () -> s.noFallingBlocks, () -> s.noFallingBlocks = !s.noFallingBlocks);
-        header("Drop roulette");
-        toggle("Enabled", () -> s.roulette, () -> s.roulette = !s.roulette);
-        button("Which drops", () -> s.rouletteDrops.size() + " on", () -> minecraft.gui.setScreen(new DropPickScreen(this)));
-        toggle("Three slots above the number", () -> s.rouletteSlots, () -> s.rouletteSlots = !s.rouletteSlots);
-        toggle("Show drop chance and price on a win", () -> s.rouletteWinCard,
-                () -> s.rouletteWinCard = !s.rouletteWinCard);
-        toggle("Dyes and common finds: spin on drop only", () -> s.rouletteQuiet,
-                () -> s.rouletteQuiet = !s.rouletteQuiet);
-        slider("Spin seconds", 3, 10, () -> s.rouletteSeconds, v -> s.rouletteSeconds = v);
-        slider("Volume", 0, 100, () -> s.rouletteVolume, v -> s.rouletteVolume = v);
-        slider("Your Magic Find", 0, 900, () -> s.rouletteMagicFind, v -> s.rouletteMagicFind = v);
-        toggle("Hide the result until it lands", () -> s.rouletteHideMessage,
-                () -> s.rouletteHideMessage = !s.rouletteHideMessage);
-        toggle("Dungeon reward chests", () -> s.rouletteDungeon, () -> s.rouletteDungeon = !s.rouletteDungeon);
-        toggle("Kuudra paid chests", () -> s.rouletteKuudra, () -> s.rouletteKuudra = !s.rouletteKuudra);
-        toggle("Dragons", () -> s.rouletteDragons, () -> s.rouletteDragons = !s.rouletteDragons);
-        toggle("Gifts and tree gifts", () -> s.rouletteGifts, () -> s.rouletteGifts = !s.rouletteGifts);
-        toggle("Wait for sack messages", () -> s.rouletteSacks, () -> s.rouletteSacks = !s.rouletteSacks);
-        toggle("Count the RNG meter", () -> s.rouletteMeter, () -> s.rouletteMeter = !s.rouletteMeter);
-        info("RNG meters read", RewardChests::meters);
-        toggle("Only mobs you attack", () -> s.rouletteOnlyHit, () -> s.rouletteOnlyHit = !s.rouletteOnlyHit);
-        button("Position", () -> "Move", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
-        button("Try it", () -> "Spin", () -> {
-            DropRoulette.test();
-            minecraft.gui.setScreen(null);
-        });
         header("Mobs");
         toggle("Hide fire on mobs", () -> s.noEntityFire, () -> s.noEntityFire = !s.noEntityFire);
         toggle("Hide dying mobs", () -> s.noDeadEntities, () -> s.noDeadEntities = !s.noDeadEntities);
@@ -572,6 +553,23 @@ public class SettingsScreen extends Screen {
         header("Armor");
         button("Hide armor on", () -> Players.ARMOR_MODES[Math.floorMod(s.hideArmor, 4)], Players::cycleArmor);
         toggle("Only hide helmets", () -> s.helmetOnly, () -> s.helmetOnly = !s.helmetOnly);
+        header("Cat ears");
+        toggle("Cat ears on you", () -> s.catEars, () -> s.catEars = !s.catEars);
+        colorRow("Outer ear color", "catEarOuter");
+        colorRow("Inner ear color", "catEarInner");
+        slider("Cat ear size %", 50, 250, () -> s.catEarSize, v -> s.catEarSize = v);
+        header("Dog ears");
+        toggle("Dog ears on you", () -> s.dogEars, () -> s.dogEars = !s.dogEars);
+        colorRow("Outer dog ear color", "dogEarOuter");
+        colorRow("Inner dog ear color", "dogEarInner");
+        slider("Dog ear size %", 50, 250, () -> s.dogEarSize, v -> s.dogEarSize = v);
+        header("Thigh highs");
+        toggle("Thigh highs on you", () -> s.thighHighs, () -> s.thighHighs = !s.thighHighs);
+        colorRow("Sock color", "sockMain");
+        colorRow("Top ring color", "sockRing1");
+        colorRow("Middle ring color", "sockRing2");
+        colorRow("Bottom ring color", "sockRing3");
+        slider("Sock height %", 40, 100, () -> s.thighHighSize, v -> s.thighHighSize = v);
         header("Size");
         slider("Your size %", 25, 300, () -> s.playerSize, v -> s.playerSize = v);
         button("Reset size", () -> "Reset", () -> s.playerSize = 100);
@@ -611,6 +609,10 @@ public class SettingsScreen extends Screen {
         colorRow("Locked slot color", "lock");
         colorRow("Protected item color", "protect");
         toggle("Scrollable tooltips", () -> s.scrollTooltips, () -> s.scrollTooltips = !s.scrollTooltips);
+        header("Wardrobe, equipment and loadouts");
+        toggle("Number keys pick a set", () -> s.gearKeys, () -> s.gearKeys = !s.gearKeys);
+        toggle("Keys never take off what you're wearing", () -> s.gearKeepOn, () -> s.gearKeepOn = !s.gearKeepOn);
+        button("Change keys and open keys", () -> "Open", () -> minecraft.gui.setScreen(new HotkeysScreen(this)));
         header("Item search");
         toggle("Enabled", () -> s.itemSearch, () -> s.itemSearch = !s.itemSearch);
         button("Search your items", () -> "Open", () -> minecraft.gui.setScreen(new ItemSearchScreen("")));
@@ -653,6 +655,41 @@ public class SettingsScreen extends Screen {
     }
 
     private void hudTab(Settings s) {
+        header("Picture in picture");
+        button("Browse the web", () -> "Open", PictureInPicture::web);
+        button("Watch YouTube", () -> "Open", PictureInPicture::youtube);
+        button("Watch Netflix", () -> "Open", PictureInPicture::netflix);
+        button("Watch Crunchyroll", () -> "Open", PictureInPicture::crunchyroll);
+        button("Watch the link you copied", () -> "Open", PictureInPicture::copied);
+        button("Browse or type in it", () -> "Open", PictureInPicture::browseKey);
+        button("Sign in to sites (opens a window)", () -> "Open", PictureInPicture::signIn);
+        button("Close the video", () -> "Close", PictureInPicture::close);
+        button("Show in", () -> s.pipInGame ? "The game" : "A window", () -> {
+            PictureInPicture.close();
+            s.pipInGame = !s.pipInGame;
+        });
+        button("Size", () -> PictureInPicture.SIZES[Math.floorMod(s.pipSize, 3)], () -> {
+            s.pipSize = (s.pipSize + 1) % 3;
+            PictureInPicture.place();
+        });
+        button("Corner", () -> PictureInPicture.CORNERS[Math.floorMod(s.pipCorner, 4)], () -> {
+            s.pipCorner = (s.pipCorner + 1) % 4;
+            PictureInPicture.place();
+        });
+        button("Picture quality", () -> GameVideo.QUALITIES[GameVideo.quality()],
+                () -> s.pipQuality = (GameVideo.quality() + 1) % GameVideo.QUALITIES.length);
+        button("Frame rate", () -> s.pipSmooth ? "Smooth" : "Normal", () -> s.pipSmooth = !s.pipSmooth);
+        button("Browser", () -> PictureInPicture.BROWSERS[Math.floorMod(s.pipBrowser, 5)],
+                () -> s.pipBrowser = (s.pipBrowser + 1) % 5);
+        header("Inventory HUD");
+        toggle("Show inventory on screen", () -> s.invHud, () -> s.invHud = !s.invHud); swatch("invhud");
+        toggle("Border", () -> s.invHudBorder, () -> s.invHudBorder = !s.invHudBorder); swatch("invhudBorder");
+        toggle("Include hotbar", () -> s.invHudHotbar, () -> s.invHudHotbar = !s.invHudHotbar);
+        button("Move or resize it", () -> "Open", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
+        header("Spotify player");
+        toggle("Show Spotify player", () -> s.music, () -> s.music = !s.music); swatch("music");
+        slider("Spotify volume %", 0, 100, () -> Math.max(0, Music.state.volume), Music::setVolume);
+        button("Move or resize it", () -> "Open", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
         header("On-screen text");
         toggle("Mining stats", () -> s.statsDisplay, () -> s.statsDisplay = !s.statsDisplay); swatch("stats");
         toggle("Ping", () -> s.pingDisplay, () -> s.pingDisplay = !s.pingDisplay); swatch("ping");

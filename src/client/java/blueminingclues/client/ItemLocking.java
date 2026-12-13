@@ -131,7 +131,8 @@ public class ItemLocking {
             if (slot != null) toggleItem(slot.getItem());
             return false;
         }
-        if (!Settings.get().locking) return true;
+        // A set's key in the wardrobe menus is handled there, not as a hotbar swap
+        if (!Settings.get().locking || GearKeys.setFor(menu, event.key()) >= 0) return true;
 
         boolean drop = mc.options.keyDrop.matches(event);
         boolean swap = mc.options.keySwapOffhand.matches(event);

@@ -185,6 +185,34 @@ public class Waypoints {
         return route.island.isEmpty() ? "no island" : route.island;
     }
 
+    // Moves a point to another place in its route. The one you were heading for stays the same
+    public static void move(Route route, int from, int to) {
+        int size = route.points.size();
+        if (from < 0 || from >= size || to < 0 || to >= size || from == to) return;
+        int next = route.current % size;
+        route.points.add(to, route.points.remove(from));
+        if (next == from) next = to;
+        else if (from < next && to >= next) next--;
+        else if (from > next && to <= next) next++;
+        route.current = next;
+        save();
+    }
+
+    public static void copyWaypointer() {
+        Route route = selectedRoute();
+        if (route == null || route.points.isEmpty()) {
+            say("Pick a route with waypoints in it first");
+            return;
+        }
+        try {
+            Minecraft.getInstance().keyboardHandler.setClipboard(WaypointerCodes.write(route));
+            say("Copied " + route.name + " as a Waypointer code");
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            say("Couldn't make a Waypointer code for " + route.name);
+        }
+    }
+
     public static void copy() {
         Route route = selectedRoute();
         if (route == null) return;
@@ -193,8 +221,13 @@ public class Waypoints {
     }
 
     public static void paste(String name) {
+        String clipboard = Minecraft.getInstance().keyboardHandler.getClipboard();
+        if (WaypointerCodes.isCode(clipboard)) {
+            pasteWaypointer(clipboard, name);
+            return;
+        }
         try {
-            Point[] points = new Gson().fromJson(Minecraft.getInstance().keyboardHandler.getClipboard(), Point[].class);
+            Point[] points = new Gson().fromJson(clipboard, Point[].class);
             List<Point> imported = new ArrayList<>(Arrays.asList(points));
             create(name);
             selectedRoute().points = imported;
@@ -202,6 +235,27 @@ public class Waypoints {
             say("Imported " + imported.size() + " waypoints");
         } catch (Exception e) {
             say("The clipboard doesn't contain a route");
+        }
+    }
+
+    private static void pasteWaypointer(String code, String name) {
+        try {
+            List<Route> imported = WaypointerCodes.read(code, Stats.area());
+            if (imported.isEmpty()) {
+                say("That code has no waypoints in it");
+                return;
+            }
+            // A typed name replaces the code's own
+            if (!name.isBlank() && imported.size() == 1) imported.get(0).name = name.trim();
+            selected = routes.size();
+            routes.addAll(imported);
+            save();
+            int points = imported.stream().mapToInt(r -> r.points.size()).sum();
+            say("Imported " + (imported.size() == 1 ? imported.get(0).name : imported.size() + " routes")
+                    + " with " + points + " waypoints");
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+            say("Couldn't read that Waypointer code. Make sure you copied all of it");
         }
     }
 

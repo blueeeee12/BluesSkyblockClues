@@ -16,7 +16,10 @@ public abstract class CompassMixin {
     @Inject(method = "handleParticleEvent", at = @At("HEAD"))
     private void blueminingclues$compass(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
         // This runs once on the network thread and again on the game's own
-        if (Minecraft.getInstance().isSameThread() && packet.getParticle().getType() == ParticleTypes.HAPPY_VILLAGER) {
+        if (!Minecraft.getInstance().isSameThread()) return;
+        blueminingclues.client.MiningHelpers.particle(packet.getParticle().getType(),
+                packet.getX(), packet.getY(), packet.getZ());
+        if (packet.getParticle().getType() == ParticleTypes.HAPPY_VILLAGER) {
             CompassSolver.particle(packet.getX(), packet.getY(), packet.getZ());
         }
     }

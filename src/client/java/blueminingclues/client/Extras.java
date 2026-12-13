@@ -32,6 +32,8 @@ public class Extras {
             "LAPIS_ARMOR_HELMET", "ARMOR_OF_YOG_HELMET", "MINERAL_HELMET", "VANGUARD_HELMET");
     private static final List<Entity> corpses = new ArrayList<>();
     private static final List<Entity> looted = new ArrayList<>();
+    // Every corpse loaded around you, seen or not
+    static final List<Entity> espCorpses = new ArrayList<>();
     private static boolean gaveNightVision = false;
     private static int ticks = 0;
 
@@ -41,6 +43,7 @@ public class Extras {
             fullbright(client);
             if (++ticks % 5 != 0) return;
             if (Settings.get().corpses) findCorpses(client);
+            scanCorpses(client);
         });
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> reset());
@@ -51,7 +54,7 @@ public class Extras {
             if (overlay || player == null) return;
             String text = ChatFormatting.stripFormatting(message.getString()).trim();
             if (!text.matches("[A-Z]+ CORPSE LOOT!.*")) return;
-            corpses.stream()
+            java.util.stream.Stream.concat(corpses.stream(), espCorpses.stream())
                     .filter(c -> !looted.contains(c))
                     .min((a, b) -> Double.compare(a.distanceToSqr(player), b.distanceToSqr(player)))
                     .ifPresent(looted::add);
@@ -63,6 +66,7 @@ public class Extras {
     private static void reset() {
         corpses.clear();
         looted.clear();
+        espCorpses.clear();
     }
 
     // Night vision that only exists on your screen
@@ -88,6 +92,42 @@ public class Extras {
         }
     }
 
+    // Works like the structure scanner: whatever is loaded gets marked, walls or not
+    private static void scanCorpses(Minecraft client) {
+        espCorpses.clear();
+        if (!Settings.get().corpseEsp || !Stats.area().equals("Mineshaft")) return;
+        for (Entity entity : client.level.entitiesForRendering()) {
+            if (!(entity instanceof ArmorStand stand)) continue;
+            if (stand.hasCustomName() || stand.isInvisible() || stand.showBasePlate()) continue;
+            if (CORPSE_HELMETS.contains(helmet(stand))) espCorpses.add(stand);
+        }
+    }
+
+    private static String helmet(Entity corpse) {
+        return data(((ArmorStand) corpse).getItemBySlot(EquipmentSlot.HEAD)).getStringOr("id", "");
+    }
+
+    private static void drawEsp(Minecraft client, Settings s) {
+        Entity nearest = null;
+        for (Entity corpse : espCorpses) {
+            if (corpse.isRemoved() || looted.contains(corpse)) continue;
+            String type;
+            int color;
+            switch (helmet(corpse)) {
+                case "LAPIS_ARMOR_HELMET" -> { type = "Lapis"; color = 0xFF5577FF; }
+                case "ARMOR_OF_YOG_HELMET" -> { type = "Umber"; color = 0xFFFFAA33; }
+                case "MINERAL_HELMET" -> { type = "Tungsten"; color = 0xFFDDDDDD; }
+                default -> { type = "Vanguard"; color = 0xFFFF55FF; }
+            }
+            Draw.box(corpse.getBoundingBox(), color, 2, true);
+            Markers.mark(corpse.blockPosition(), type + " corpse", color, false);
+            if (nearest == null || corpse.distanceToSqr(client.player) < nearest.distanceToSqr(client.player)) {
+                nearest = corpse;
+            }
+        }
+        if (nearest != null && s.corpseEspLine) Markers.line(nearest.blockPosition().above(), Colors.argb("corpse"));
+    }
+
     private static void draw() {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.level == null) return;
@@ -102,6 +142,8 @@ public class Extras {
                 }
             }
         }
+
+        if (s.corpseEsp) drawEsp(client, s);
 
         if (s.etherwarp) drawEtherwarp(client, s);
     }

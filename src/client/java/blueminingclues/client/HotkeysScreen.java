@@ -16,8 +16,13 @@ public class HotkeysScreen extends Screen {
 
     private record Area(int x, int y, int w, Runnable click) {}
 
-    // mapping is set for keys that also appear in Minecraft's Controls menu
-    private record Entry(String name, KeyMapping mapping) {}
+    // mapping is set for keys that also appear in Minecraft's Controls menu, and gear for the
+    // keys used inside the wardrobe menus
+    private record Entry(String name, KeyMapping mapping, int gear) {
+        Entry(String name, KeyMapping mapping) {
+            this(name, mapping, -1);
+        }
+    }
 
     private final Screen parent;
     private final List<Area> areas = new ArrayList<>();
@@ -32,7 +37,14 @@ public class HotkeysScreen extends Screen {
         entries.add(new Entry(Hotkeys.LOCK, ItemLocking.lockSlot));
         entries.add(new Entry(Hotkeys.PROTECT, ItemLocking.protectItem));
         entries.add(new Entry(ItemSearch.KEY_NAME, ItemSearch.key));
+        entries.add(new Entry(PictureInPicture.RETURN, PictureInPicture.returnKey));
         Hotkeys.features.forEach(f -> entries.add(new Entry(f.name(), null)));
+        // Right after the keys that open the menus
+        int after = 0;
+        while (after < entries.size() && !entries.get(after).name().equals("Open loadouts")) after++;
+        for (int i = 0; i < GearKeys.COUNT; i++) {
+            entries.add(Math.min(entries.size(), after + 1 + i), new Entry(GearKeys.name(i), null, i));
+        }
     }
 
     private int visible() {
@@ -72,7 +84,8 @@ public class HotkeysScreen extends Screen {
 
     private String keyName(Entry entry) {
         if (entry.mapping() != null) return entry.mapping().getTranslatedKeyMessage().getString();
-        Integer key = Settings.get().hotkeys.get(entry.name());
+        Integer key = entry.gear() < 0 ? Settings.get().hotkeys.get(entry.name())
+                : Settings.get().gearBinds[entry.gear()] < 0 ? null : Integer.valueOf(Settings.get().gearBinds[entry.gear()]);
         return key == null ? "None" : InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
     }
 
@@ -81,6 +94,8 @@ public class HotkeysScreen extends Screen {
             entry.mapping().setKey(code < 0 ? InputConstants.UNKNOWN : InputConstants.Type.KEYSYM.getOrCreate(code));
             KeyMapping.resetMapping();
             minecraft.options.save();
+        } else if (entry.gear() >= 0) {
+            Settings.get().gearBinds[entry.gear()] = code;
         } else if (code < 0) {
             Settings.get().hotkeys.remove(entry.name());
         } else {

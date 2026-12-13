@@ -71,8 +71,13 @@ public class BlueMiningCluesClient implements ClientModInitializer {
         CompassSolver.init();
         Updater.init();
         Hotm.init();
-        DropRoulette.init();
-        RewardChests.init();
+        GearKeys.init();
+        CatEarsLayer.init();
+        MiningHelpers.init();
+        Music.init();
+        PictureInPicture.init();
+        GameVideo.init();
+        InventoryHud.init();
         Scatha.init();
         Bestiary.init();
         Tooltips.init();
@@ -84,6 +89,7 @@ public class BlueMiningCluesClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath("blueminingclues", "main"));
         ItemLocking.init(category);
         ItemSearch.init(category);
+        PictureInPicture.key(category);
         settingsKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("Open settings", InputConstants.KEY_K, category));
 

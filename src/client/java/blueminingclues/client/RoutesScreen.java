@@ -28,6 +28,8 @@ public class RoutesScreen extends Screen {
     private EditBox name;
     private Waypoints.Route deleting;
     private Waypoints.Route renaming;
+    // The point being dragged to a new place, or null
+    private Line dragging;
     private int scroll = 0;
     private int mouseX;
     private int mouseY;
@@ -115,6 +117,22 @@ public class RoutesScreen extends Screen {
                 graphics.text(font, "#" + (line.point() + 1), x + 36, rowY + 6, faded, false);
                 graphics.text(font, p.x() + ", " + p.y() + ", " + p.z(), x + 62, rowY + 6, next ? text : faded, false);
                 if (next) graphics.text(font, "next", x + 190, rowY + 6, 0xFF000000 | s.accentColor, false);
+                int index = line.point();
+                button(graphics, x + 300, rowY + 2, 22, 15, "\u25B2", Ui.PLAIN,
+                        () -> Waypoints.move(route, index, index - 1));
+                button(graphics, x + 326, rowY + 2, 22, 15, "\u25BC", Ui.PLAIN,
+                        () -> Waypoints.move(route, index, index + 1));
+                // The rest of the row picks the point up
+                areas.add(new Area(x + 8, rowY, 288, ROW - 2, () -> dragging = line));
+                if (dragging != null && dragging.route() == route) {
+                    if (dragging.point() == index) {
+                        graphics.outline(x + 30, rowY + 1, 265, ROW - 4, 0xFF000000 | s.accentColor);
+                    } else if (Ui.over(mouseX, mouseY, x + 8, rowY, WIDTH - 16, ROW)) {
+                        // Where it will land
+                        int edge = dragging.point() < index ? rowY + ROW - 3 : rowY - 1;
+                        graphics.fill(x + 30, edge, x + 295, edge + 2, 0xFF000000 | s.accentColor);
+                    }
+                }
                 continue;
             }
 
@@ -181,8 +199,9 @@ public class RoutesScreen extends Screen {
         button(graphics, x + 10, bottom + 26, 110, 18, "Add point here", Ui.PLAIN, Waypoints::add);
         button(graphics, x + 125, bottom + 26, 110, 18, "Remove last", Ui.PLAIN, Waypoints::removeLast);
         button(graphics, x + 240, bottom + 26, 110, 18, "Copy route", Ui.PLAIN, Waypoints::copy);
-        button(graphics, x + 10, bottom + 48, 167, 18, "Set to this island", Ui.PLAIN, Waypoints::moveHere);
-        button(graphics, x + 183, bottom + 48, 167, 18, "Restart routes", Ui.PLAIN, Waypoints::restart);
+        button(graphics, x + 10, bottom + 48, 110, 18, "Copy Waypointer", Ui.PLAIN, Waypoints::copyWaypointer);
+        button(graphics, x + 125, bottom + 48, 110, 18, "Set to this island", Ui.PLAIN, Waypoints::moveHere);
+        button(graphics, x + 240, bottom + 48, 110, 18, "Restart routes", Ui.PLAIN, Waypoints::restart);
 
         // Draws the name box
         super.extractRenderState(graphics, mouseX, mouseY, delta);
@@ -224,6 +243,21 @@ public class RoutesScreen extends Screen {
             }
         }
         return super.mouseClicked(event, doubled);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (dragging == null) return super.mouseReleased(event);
+        int row = (int) Math.floor((event.y() - panelY() - Ui.HEADER - 3) / ROW);
+        List<Line> lines = lines();
+        if (row >= 0 && row < visible() && row + scroll < lines.size()) {
+            Line target = lines.get(row + scroll);
+            if (target.route() == dragging.route() && target.point() >= 0) {
+                Waypoints.move(dragging.route(), dragging.point(), target.point());
+            }
+        }
+        dragging = null;
+        return true;
     }
 
     @Override

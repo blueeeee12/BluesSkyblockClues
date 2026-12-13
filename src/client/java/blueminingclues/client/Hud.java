@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 // Positions and drawing for the movable on-screen text
 public class Hud {
-    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "minimap", "scatha", "roulette", "splits");
+    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "minimap", "scatha", "splits", "music", "inventory");
 
     public static int[] defaultPos(String name) {
         return switch (name) {
@@ -22,8 +22,9 @@ public class Hud {
             case "events" -> new int[] {5, 200};
             case "scatha" -> new int[] {110, 155};
             case "minimap" -> new int[] {320, 5};
-            case "roulette" -> new int[] {290, 90};
             case "splits" -> new int[] {250, 140};
+            case "music" -> new int[] {245, 156};
+            case "inventory" -> new int[] {254, 90};
             default -> new int[] {5, 84};
         };
     }
@@ -34,11 +35,14 @@ public class Hud {
 
     public static int x(String name, int screenWidth) {
         int x = saved(name)[0];
+        // The inventory is a solid panel, so all of it stays on screen
+        if (name.equals("inventory")) return Math.clamp(x, 0, Math.max(0, screenWidth - InventoryHud.WIDTH * percent(name) / 100 - 1));
         return Math.clamp(x, 0, Math.max(0, screenWidth - 20));
     }
 
     public static int y(String name, int screenHeight) {
         int y = saved(name)[1];
+        if (name.equals("inventory")) return Math.clamp(y, 0, Math.max(0, screenHeight - InventoryHud.height() * percent(name) / 100 - 1));
         return Math.clamp(y, 0, Math.max(0, screenHeight - 10));
     }
 

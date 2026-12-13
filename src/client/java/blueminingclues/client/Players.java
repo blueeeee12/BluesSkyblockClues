@@ -29,6 +29,11 @@ public class Players {
                 state.feetEquipment = ItemStack.EMPTY;
             }
         }
+        // The skin's outer trouser layer would poke through the fitted thigh highs
+        if (me && s.thighHighs) {
+            state.showLeftPants = false;
+            state.showRightPants = false;
+        }
         if (me) state.scale *= s.playerSize / 100f;
     }
 }

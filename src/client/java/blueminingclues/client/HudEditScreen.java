@@ -50,7 +50,8 @@ public class HudEditScreen extends Screen {
             case "events" -> List.of("Mining events", "Dwarven: Raffle 2m", "Hollows: 2x Powder 11m");
             case "profit" -> List.of("Mining profit: 1.25M  (4.10M/h)", "Gemstones: 900.0k",
                     "  Fine Ruby Gemstone x40  900.0k", "Everything else: 350.0k", "  Enchanted Mithril x250  350.0k");
-            case "roulette" -> List.of("", "", "");
+            case "music" -> List.of("");
+            case "inventory" -> List.of("");
             case "splits" -> List.of("Nucleus run 4:32.1", "  Jade  1:02.3 / 1:40.0  -3.2s", "  Amber  2:31.8 / -", "Best 6:10.4");
             default -> List.of("FPS: 144");
         };
@@ -58,7 +59,8 @@ public class HudEditScreen extends Screen {
 
     private int boxWidth(String name) {
         if (name.equals("minimap")) return Hollows.mapPixels();
-        if (name.equals("roulette")) return DropRoulette.WIDTH;
+        if (name.equals("music")) return Music.WIDTH;
+        if (name.equals("inventory")) return InventoryHud.WIDTH;
         return sample(name).stream().mapToInt(font::width).max().orElse(20);
     }
 
@@ -69,10 +71,10 @@ public class HudEditScreen extends Screen {
         int w = Math.round(boxWidth(name) * scale);
         // The commission bar makes that one a little taller than its lines
         int tall = name.equals("commissions") ? Commissions.height(SAMPLE, "Dwarven Mines") 
-                : name.equals("roulette") ? DropRoulette.rowHeight(1) : sample(name).size() * 10;
+                : name.equals("music") ? Music.HEIGHT
+                : name.equals("inventory") ? InventoryHud.height() : sample(name).size() * 10;
         int h = Math.round(tall * scale);
         int x = Hud.x(name, width);
-        if (name.equals("roulette")) x = Math.min(x, width - w);
         return new int[] {x, Hud.y(name, height), w, h};
     }
 
@@ -111,12 +113,12 @@ public class HudEditScreen extends Screen {
                 Hud.scaled(graphics, name, x, y, () -> Collections.drawSample(graphics));
             } else if (name.equals("commissions")) {
                 Commissions.draw(graphics, SAMPLE, "Dwarven Mines");
+            } else if (name.equals("music")) {
+                Hud.scaled(graphics, name, x, y, () -> Music.draw(graphics, x, y, Music.state));
+            } else if (name.equals("inventory")) {
+                Hud.scaled(graphics, name, x, y, () -> InventoryHud.draw(graphics, x, y));
             } else if (name.equals("minimap")) {
                 Hollows.drawMap(graphics);
-            } else if (name.equals("roulette")) {
-                Hud.scaled(graphics, name, x, y,
-                        () -> DropRoulette.drawSpin(graphics, x, y, DropRoulette.rowHeight(1), "Drop roulette", 1000,
-                                427, 0xFFFFFFFF, new int[] {1, 0, 3}, 0xFF55555F));
             } else {
                 Hud.draw(graphics, name, sample(name));
             }
@@ -165,9 +167,10 @@ public class HudEditScreen extends Screen {
             case "chests" -> SettingsScreen.at(1, "Treasure chests", this);
             case "events" -> SettingsScreen.at(1, "Mining events", this);
             case "splits" -> SettingsScreen.at(1, "Nucleus run splits", this);
+            case "music" -> SettingsScreen.at(11, "Spotify player", this);
+            case "inventory" -> SettingsScreen.at(11, "Inventory HUD", this);
             case "scatha" -> SettingsScreen.at(2, "Scatha tracker", this);
             case "minimap" -> SettingsScreen.at(3, "Crystal Hollows", this);
-            case "roulette" -> SettingsScreen.at(5, "Drop roulette", this);
             default -> SettingsScreen.at(11, "On-screen text", this);
         });
     }

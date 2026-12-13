@@ -29,6 +29,29 @@ public class Hotkeys {
 
     public static void init() {
         Settings s = Settings.get();
+        action("Open wardrobe", () -> command("wd"));
+        action("Open equipment", () -> command("eq"));
+        action("Open loadouts", () -> command("loadout"));
+        toggle("Cat ears", () -> Settings.get().catEars, () -> Settings.get().catEars = !Settings.get().catEars);
+        toggle("Corpse ESP", () -> Settings.get().corpseEsp, () -> Settings.get().corpseEsp = !Settings.get().corpseEsp);
+        toggle("Spotify player", () -> Settings.get().music, () -> Settings.get().music = !Settings.get().music);
+        toggle("Precision Mining spot", () -> Settings.get().precision, () -> Settings.get().precision = !Settings.get().precision);
+        toggle("Lantern radius", () -> Settings.get().orbRadius, () -> Settings.get().orbRadius = !Settings.get().orbRadius);
+        toggle("Lock picking helper", () -> Settings.get().chestHelper, () -> Settings.get().chestHelper = !Settings.get().chestHelper);
+        action("Music: play or pause", Music::playPause);
+        action("Music: next song", Music::next);
+        action("Music: previous song", Music::previous);
+        action("Music: shuffle", Music::shuffle);
+        action("Music: repeat", Music::repeat);
+        toggle("Dog ears", () -> Settings.get().dogEars, () -> Settings.get().dogEars = !Settings.get().dogEars);
+        toggle("Inventory HUD", () -> Settings.get().invHud, () -> Settings.get().invHud = !Settings.get().invHud);
+        toggle("Thigh highs", () -> Settings.get().thighHighs, () -> Settings.get().thighHighs = !Settings.get().thighHighs);
+        action("Video: open or close", PictureInPicture::openOrClose);
+        action("Video: browse in game", PictureInPicture::browseKey);
+        action("Video: browse the web", PictureInPicture::web);
+        action("Video: play or pause", PictureInPicture::playPause);
+        action("Video: hide or show", PictureInPicture::hideOrShow);
+        action("Video: open copied link", PictureInPicture::copied);
         action("Open saved routes", () -> Minecraft.getInstance().gui.setScreen(new RoutesScreen(null)));
         action("Add waypoint here", Waypoints::add);
         action("Restart routes", Waypoints::restart);
@@ -90,7 +113,6 @@ public class Hotkeys {
         toggle("Mute corpse ping", () -> s.mutedGroups.contains(Sounds.CORPSE_PING),
                 () -> Sounds.toggleGroup(Sounds.CORPSE_PING));
         toggle("HOTM presets", () -> s.hotmPresets, () -> s.hotmPresets = !s.hotmPresets);
-        toggle("Drop roulette", () -> s.roulette, () -> s.roulette = !s.roulette);
         toggle("Scatha tracker", () -> s.scatha, () -> s.scatha = !s.scatha);
         toggle("Bestiary tracker", () -> s.bestiary, () -> s.bestiary = !s.bestiary);
         toggle("Hide fire on screen", () -> s.noFire, () -> s.noFire = !s.noFire);
@@ -116,6 +138,11 @@ public class Hotkeys {
         toggle("Only hide helmets", () -> s.helmetOnly, () -> s.helmetOnly = !s.helmetOnly);
 
         ClientTickEvents.END_CLIENT_TICK.register(Hotkeys::tick);
+    }
+
+    private static void command(String command) {
+        var player = Minecraft.getInstance().player;
+        if (player != null) player.connection.sendCommand(command);
     }
 
     private static void action(String name, Runnable run) {

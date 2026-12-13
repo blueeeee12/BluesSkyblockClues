@@ -40,6 +40,19 @@ public class Colors {
             case "etherBlocked", "lock" -> 0xFF3333;
             case "protect", "popup" -> 0xFFAA00;
             case "crosshair" -> 0xFFFFFF;
+            case "catEarOuter" -> 0x3A2A22;
+            case "catEarInner" -> 0xFF9EC4;
+            case "precision" -> 0x55FFFF;
+            case "precisionHit" -> 0x55FF55;
+            case "chestSpot" -> 0xFFFF55;
+            case "orb" -> 0x55AAFF;
+            case "music" -> 0x1ED760;
+            case "invhud" -> 0x101018;
+            case "invhudBorder" -> s.accentColor;
+            case "dogEarOuter" -> 0x8B5A2B;
+            case "dogEarInner" -> 0xD9A066;
+            case "sockMain" -> 0x1C1A1F;
+            case "sockRing1", "sockRing2", "sockRing3" -> 0xF4F4F4;
             case "profit" -> 0xFFD966;
             case "powderMithril" -> 0x55FF99;
             case "powderGemstone" -> 0xFF77DD;
@@ -76,6 +89,7 @@ public class Colors {
     public static int opacity(String id) {
         int opacity = look(id).opacity;
         if (opacity >= 0) return opacity;
+        if (id.equals("invhud")) return 65;
         return id.equals("beam") || id.equals("corpseBeam") ? 38 : 100;
     }
 
