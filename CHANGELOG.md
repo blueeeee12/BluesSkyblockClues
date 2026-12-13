@@ -1,10 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Fixed
-- YouTube videos stopping partway with "Something went wrong" in the in-game player
-
 ## 1.0.3 (2026-12-13)
 
 ### New
@@ -38,6 +33,9 @@
 
 **Cosmetics**
 - Cat ears, dog ears and thigh highs, with custom sizes and colors
+
+### Fixed
+- YouTube videos stopping partway with "Something went wrong" in the in-game player
 
 ### Removed
 - Drop roulette, including its win card, chest reward spins and price lookups
