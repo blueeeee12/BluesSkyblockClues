@@ -553,6 +553,8 @@ public class GameVideo {
                 process = new ProcessBuilder(path.toString(), "--user-data-dir=" + profile,
                         "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check",
                         "--autoplay-policy=no-user-gesture-required",
+                        // Otherwise the page is told it's automated, and YouTube stops the video partway
+                        "--disable-blink-features=AutomationControlled",
                         "--headless=new", "--window-size=" + PAGE_WIDTH + "," + PAGE_HEIGHT, "about:blank")
                         .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                         .redirectError(ProcessBuilder.Redirect.DISCARD).start();

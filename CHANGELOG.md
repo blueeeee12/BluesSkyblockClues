@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- YouTube videos stopping partway with "Something went wrong" in the in-game player
+
 ## 1.0.3 (2026-12-13)
 
 ### New
