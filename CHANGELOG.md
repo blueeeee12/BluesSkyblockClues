@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (since 1.0.2)
+## 1.0.3 (2026-12-13)
 
 ### New
 
