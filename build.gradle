@@ -58,6 +58,11 @@ jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName
 
+	// Lets the updater tell a patched release apart from the copy someone already has
+	manifest {
+		attributes "Blueminingclues-Built": java.time.Instant.now().toString()
+	}
+
 	from("LICENSE") {
 		rename { "${it}_$projectName"}
 	}

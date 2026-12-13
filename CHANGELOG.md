@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4 (2026-12-13)
+
+### New
+- The auto updater also picks up fixes published under the version you already have
+
 ## 1.0.3 (2026-12-13)
 
 ### New

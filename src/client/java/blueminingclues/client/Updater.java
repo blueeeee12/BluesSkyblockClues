@@ -16,7 +16,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HexFormat;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
 import java.util.zip.ZipFile;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -109,7 +112,9 @@ public class Updater {
             if (response.statusCode() != 200) return "Couldn't check (" + response.statusCode() + ")";
             JsonObject release = JsonParser.parseString(response.body()).getAsJsonObject();
             String latest = release.get("tag_name").getAsString().replaceFirst("^v", "");
-            if (Version.parse(latest).compareTo(Version.parse(version())) <= 0) return "Up to date";
+            // The same version can still be new, if it was patched and published again
+            int newer = Version.parse(latest).compareTo(Version.parse(version()));
+            if (newer < 0) return "Up to date";
 
             for (JsonElement element : release.getAsJsonArray("assets")) {
                 JsonObject asset = element.getAsJsonObject();
@@ -119,13 +124,12 @@ public class Updater {
                 String digest = asset.has("digest") && !asset.get("digest").isJsonNull()
                         ? asset.get("digest").getAsString() : "";
                 if (!url.startsWith(downloadPrefix) || !digest.startsWith("sha256:")) break;
+                if (newer == 0 && !patched(asset, digest)) return "Up to date";
 
                 Files.createDirectories(folder());
                 Path part = folder().resolve("download.tmp");
                 HttpResponse<Path> file = http.send(request(url), HttpResponse.BodyHandlers.ofFile(part));
-                String hash = HexFormat.of().formatHex(
-                        MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(part)));
-                if (file.statusCode() != 200 || !digest.equalsIgnoreCase("sha256:" + hash)) {
+                if (file.statusCode() != 200 || !digest.equalsIgnoreCase(checksum(part))) {
                     Files.deleteIfExists(part);
                     return "Download failed";
                 }
@@ -139,10 +143,27 @@ public class Updater {
                 Path ready = folder().resolve("update.jar");
                 Files.move(part, ready, StandardCopyOption.REPLACE_EXISTING);
                 downloaded = ready;
-                message = "Version " + latest + " downloaded. It installs when you close Minecraft.";
-                return latest + " installs on exit";
+                String what = newer == 0 ? "A fix for " + latest : "Version " + latest;
+                message = what + " downloaded. It installs when you close Minecraft.";
+                return latest + (newer == 0 ? " fix" : "") + " installs on exit";
             }
-            return latest + " has no usable jar";
+            return newer == 0 ? "Up to date" : latest + " has no usable jar";
+        }
+    }
+
+    private static String checksum(Path file) throws Exception {
+        return "sha256:" + HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
+    }
+
+    // Whether the release's jar is a different one, published after this copy was built.
+    // The date keeps a newer local build from being replaced by an older release.
+    private static boolean patched(JsonObject asset, String digest) throws Exception {
+        if (digest.equalsIgnoreCase(checksum(installed))) return false;
+        try (JarFile jar = new JarFile(installed.toFile())) {
+            Manifest manifest = jar.getManifest();
+            String built = manifest == null ? null : manifest.getMainAttributes().getValue("Blueminingclues-Built");
+            return built != null && Instant.parse(asset.get("updated_at").getAsString()).isAfter(Instant.parse(built));
         }
     }
 
