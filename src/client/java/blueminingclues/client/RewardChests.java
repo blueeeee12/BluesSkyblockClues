@@ -202,8 +202,13 @@ public class RewardChests {
             boolean won = loot.stream().anyMatch(stack -> drop.id().equals(DropRoulette.id(stack)))
                     || text.stream().anyMatch(line -> matches(line, name));
             double percent = Math.min(100, drop.percent() * DropRoulette.boost(source, drop.id()));
+            if (!won && DropRoulette.onlyWhenGot(drop.id())) continue;
             var spin = DropRoulette.reveal(drop.id(), percent, won, now);
-            if (spin != null) spins.add(spin);
+            if (spin != null) {
+                loot.stream().filter(stack -> drop.id().equals(DropRoulette.id(stack))).findFirst()
+                        .ifPresent(stack -> spin.icon = stack.copy());
+                spins.add(spin);
+            }
         }
     }
 

@@ -26,6 +26,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 // Cosmetic only. Hypixel has already decided the drop by the time you see it;
@@ -33,6 +34,17 @@ import net.minecraft.world.phys.Vec3;
 public class DropRoulette {
     static final int WIDTH = 132;
     static final int ROW = 24;
+    // Height of the three slots above the number
+    private static final int REELS = 22;
+    private static final int SLOT = 18;
+    private static final int FACES = 7;
+    private static final long CARD = 6_000;
+    // Drops from this many different mobs don't spin on every kill
+    private static final int MANY = 6;
+    // How long after a kill an item turning up can still have come from it
+    private static final long FRESH = 30_000;
+    private static final Pattern DYE = Pattern.compile(
+            "^WOW! (?:\\[[A-Z+]+\\] )?(\\w+) found (?:a|an) (.+? Dye)(?: #[\\d,]+)?!$");
     private static final int VISIBLE = 3;
     private static final int QUEUE = 8;
     // A reward chest shows all its drops at once
@@ -67,6 +79,9 @@ public class DropRoulette {
         String id;
         String name;
         int odds;
+        double percent;
+        // The dropped item itself, once it has been seen
+        ItemStack icon;
         long started;
         long duration;
         long seed;
@@ -79,6 +94,17 @@ public class DropRoulette {
         boolean chatOnly;
     }
 
+    // The card shown in the middle of the screen after a win
+    private static class Win {
+        String id;
+        // What to look the price up as, which gains a pet's rarity once the pet is seen
+        String priceId;
+        String name;
+        double percent;
+        ItemStack icon;
+        long shownAt;
+    }
+
     private static class Watched {
         String name;
         int level;
@@ -87,6 +113,9 @@ public class DropRoulette {
     }
 
     private record Seen(String id, long at) {}
+
+    // The chance from the last kill that could have dropped something
+    private record Chance(double percent, long at) {}
 
     // Chat lines kept back until the spins they would spoil have landed
     private static class Held {
@@ -99,11 +128,15 @@ public class DropRoulette {
 
     static final List<Spin> spins = new ArrayList<>();
     static final List<Spin> waiting = new ArrayList<>();
+    private static final List<Win> wins = new ArrayList<>();
     private static final Map<ArmorStand, Watched> watched = new HashMap<>();
     private static final List<Seen> recent = new ArrayList<>();
     // Inventory contents from the last few seconds, since a drop can arrive before the kill is noticed
     private static final ArrayDeque<Map<String, Long>> history = new ArrayDeque<>();
     private static final Random random = new Random();
+    private static final Map<String, Chance> lately = new HashMap<>();
+    private static final Map<String, Long> lastGot = new HashMap<>();
+    private static final Map<String, Boolean> many = new HashMap<>();
     private static Object level;
     private static String slayerBoss;
     private static final List<Held> holds = new ArrayList<>();
@@ -214,8 +247,17 @@ public class DropRoulette {
         }
 
         Matcher drop = DROP.matcher(plain);
-        if (!drop.matches()) return false;
-        String id = named(drop.group(1));
+        String got = null;
+        if (drop.matches()) {
+            got = drop.group(1);
+        } else {
+            // Dyes are announced to everyone, so only yours count
+            Matcher dye = DYE.matcher(plain);
+            var player = Minecraft.getInstance().player;
+            if (dye.matches() && player != null && dye.group(1).equals(player.getName().getString())) got = dye.group(2);
+        }
+        if (got == null) return false;
+        String id = named(got);
         if (id == null || !s.rouletteDrops.contains(id)) return false;
         Spin spin = won(id, now);
         if (spin == null || !s.rouletteHideMessage) return false;
@@ -264,6 +306,7 @@ public class DropRoulette {
                 if (id == null) continue;
                 Spin spin = find(id, now);
                 if (spin != null) spin.won = true;
+                else arrived(id, now);
             }
         }
         for (Component child : part.getSiblings()) readSacks(child, now);
@@ -292,8 +335,11 @@ public class DropRoulette {
             recent.add(new Seen(id, now));
             // Its kill wasn't noticed, so it gets a spin of its own
             var item = DropData.items.get(id);
-            spin = queue(id, item.best(), mobDrop(item), now);
+            Chance chance = lately.get(id);
+            double percent = chance != null && now - chance.at() < FRESH ? chance.percent() : item.best();
+            spin = queue(id, percent, mobDrop(item), now);
         }
+        lastGot.put(id, now);
         if (spin != null) spin.won = true;
         return spin;
     }
@@ -342,8 +388,13 @@ public class DropRoulette {
                 .sorted((a, b) -> Double.compare(a.percent(), b.percent()))
                 .forEach(d -> {
                     Spin spin = find(d.id(), now);
+                    double percent = source.chance(d) * ("eye".equals(d.tag()) ? eyes : 1) * boost(key, d.id());
+                    if (onlyWhenGot(d.id())) {
+                        // Nothing to show until it actually drops
+                        lately.put(d.id(), new Chance(Math.min(100, percent), now));
+                        return;
+                    }
                     if (spin == null) {
-                        double percent = source.chance(d) * ("eye".equals(d.tag()) ? eyes : 1) * boost(key, d.id());
                         boolean magicFind = source.kind().equals("kill") || source.kind().equals("slayer")
                                 || source.kind().equals("dragon");
                         spin = queue(d.id(), Math.min(100, percent), magicFind, now, source.kind());
@@ -355,6 +406,28 @@ public class DropRoulette {
                     }
                 });
         return started;
+    }
+
+    // Dyes and things that lots of mobs drop would otherwise spin all the time
+    static boolean onlyWhenGot(String id) {
+        if (!Settings.get().rouletteQuiet) return false;
+        return many.computeIfAbsent(id, key -> {
+            DropData.load();
+            var item = DropData.items.get(key);
+            if (item == null) return false;
+            return item.name().endsWith(" Dye") || DropData.sources.stream()
+                    .filter(s -> s.kind().equals("kill") && s.drops().stream().anyMatch(d -> d.id().equals(key)))
+                    .map(DropData.Source::name).distinct().count() >= MANY;
+        });
+    }
+
+    // Some of these are never announced, so one turning up soon after a kill counts.
+    // Without a kill it was probably taken out of a sack
+    private static void arrived(String id, long now) {
+        Chance chance = lately.get(id);
+        if (chance == null || now - chance.at() > FRESH || !Settings.get().rouletteDrops.contains(id)) return;
+        if (!onlyWhenGot(id) || now - lastGot.getOrDefault(id, 0L) < 10_000) return;
+        won(id, now);
     }
 
     private static boolean mobDrop(DropData.Item item) {
@@ -369,7 +442,11 @@ public class DropRoulette {
     private static Spin queue(String id, double percent, boolean magicFind, long now, String kind) {
         if (waiting.size() >= QUEUE) return null;
         Settings s = Settings.get();
-        Spin spin = make(id, odds(percent, magicFind ? s.rouletteMagicFind : 0));
+        int magic = magicFind ? s.rouletteMagicFind : 0;
+        Spin spin = make(id, odds(percent, magic));
+        spin.percent = Math.min(100, percent * (1 + magic / 100.0));
+        // Looked up now so it is ready if this one hits
+        if (s.rouletteWinCard) Prices.get(Prices.unsure(id));
         spin.dragon = kind.equals("dragon");
         if (spin.dragon) spin.duration = Math.max(spin.duration, DRAGON_WAIT);
         // Sack messages only come about every half minute
@@ -394,6 +471,8 @@ public class DropRoulette {
     static Spin reveal(String id, double percent, boolean won, long now) {
         if (spins.size() >= CHEST_VISIBLE) return null;
         Spin spin = make(id, odds(percent, 0));
+        spin.percent = percent;
+        if (Settings.get().rouletteWinCard) Prices.get(Prices.unsure(id));
         spin.won = won;
         spin.chatOnly = true;
         start(spin, now);
@@ -487,6 +566,7 @@ public class DropRoulette {
             level = client.level;
             watched.clear();
             recent.clear();
+            lately.clear();
             slayerBoss = null;
             eyes = 0;
         }
@@ -497,6 +577,7 @@ public class DropRoulette {
             blockUntil = 0;
             spins.clear();
             waiting.clear();
+            wins.clear();
             watched.clear();
             history.clear();
             return;
@@ -532,7 +613,14 @@ public class DropRoulette {
                         && count(spin.id) > spin.baseline) spin.won = true;
             }
             if (ticks % 10 == 0) {
-                history.addLast(inventory());
+                Map<String, Long> have = inventory();
+                Map<String, Long> before = history.peekLast();
+                if (before != null) {
+                    for (String id : List.copyOf(lately.keySet())) {
+                        if (have.getOrDefault(key(id), 0L) > before.getOrDefault(key(id), 0L)) arrived(id, now);
+                    }
+                }
+                history.addLast(have);
                 while (history.size() > 5) history.removeFirst();
             }
         }
@@ -558,7 +646,10 @@ public class DropRoulette {
             String name = ChatFormatting.stripFormatting(label.getString()).replaceFirst("^\\[Lvl \\d+\\] ", "");
             for (Spin spin : spins) {
                 if (spin.dragon && now - spin.started < spin.duration
-                        && (name.equals(spin.name) || (name + " Pet").equals(spin.name))) spin.won = true;
+                        && (name.equals(spin.name) || (name + " Pet").equals(spin.name))) {
+                    spin.won = true;
+                    if (entity instanceof ItemEntity item) spin.icon = item.getItem().copy();
+                }
             }
         }
     }
@@ -630,10 +721,89 @@ public class DropRoulette {
             if (!spin.landed && elapsed >= spin.duration) {
                 spin.landed = true;
                 if (volume > 0) client.player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), volume, 1);
+                if (spin.won && Settings.get().rouletteWinCard) celebrate(spin);
             }
             if (elapsed > spin.duration + SHOW) it.remove();
         }
         while (spins.size() < VISIBLE && !waiting.isEmpty()) start(waiting.remove(0), now);
+    }
+
+    private static void celebrate(Spin spin) {
+        Win win = new Win();
+        win.id = spin.id;
+        win.priceId = Prices.unsure(spin.id);
+        win.name = DropData.items.get(spin.id).name();
+        win.percent = spin.percent;
+        win.icon = spin.icon;
+        wins.add(win);
+    }
+
+    // Finds the dropped item in your inventory, which also tells which rarity a pet came out as
+    private static void findIcon(Win win) {
+        var player = Minecraft.getInstance().player;
+        if (win.icon == null && player != null) {
+            var inventory = player.getInventory();
+            for (int i = 0; i < inventory.getContainerSize(); i++) {
+                ItemStack stack = inventory.getItem(i);
+                String id = stack.isEmpty() ? null : id(stack);
+                if (id != null && key(id).equals(key(win.id))) {
+                    win.icon = stack.copy();
+                    break;
+                }
+            }
+        }
+        if (win.icon != null) {
+            String id = id(win.icon);
+            if (id != null && key(id).equals(key(win.id))) win.priceId = id;
+        }
+    }
+
+    private static void drawCard(GuiGraphicsExtractor graphics, long now) {
+        if (wins.isEmpty()) return;
+        Win win = wins.get(0);
+        if (win.shownAt == 0) win.shownAt = now;
+        if (now - win.shownAt > CARD) {
+            wins.remove(0);
+            return;
+        }
+        findIcon(win);
+        var font = Minecraft.getInstance().font;
+        double percent = win.percent;
+        String decimals = percent >= 1 ? "%.1f" : percent >= 0.01 ? "%.3f" : "%.5f";
+        String chance = String.format("Drop chance: 1 in %,d (" + decimals + "%%)",
+                Math.max(1, Math.round(100 / percent)), percent);
+        Prices.Price price = Prices.get(win.priceId);
+        String rarity = Prices.rarity(win.priceId);
+        String worth = price == null ? "Price: looking it up..."
+                : price.value() < 0 ? "Price: not found"
+                : "Price: " + Profit.money(price.value()) + " coins"
+                + (rarity != null ? " (" + rarity.charAt(0) + rarity.substring(1).toLowerCase() + ")"
+                : Prices.anyRarity(win.priceId) ? " (cheapest rarity)" : "");
+        String from = price == null || price.value() < 0 ? ""
+                : price.auction() ? "Lowest BIN from SkyCofl" : "Bazaar instant sell";
+
+        int text = 0;
+        for (String line : new String[] {win.name, chance, worth, from}) text = Math.max(text, font.width(line));
+        int width = text + 50;
+        int x = (graphics.guiWidth() - width) / 2;
+        int y = graphics.guiHeight() / 5;
+        int gold = 0xFFFFCC22;
+        graphics.fill(x, y, x + width, y + 58, 0xE0101014);
+        graphics.outline(x, y, width, 58, gold);
+
+        ItemStack icon = win.icon != null ? win.icon : new ItemStack(Items.NETHER_STAR);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x + 6, y + 13);
+        graphics.pose().scale(2, 2);
+        graphics.item(icon, 0, 0);
+        graphics.pose().popMatrix();
+
+        int left = x + 44;
+        graphics.text(font, "RNG DROP!", left, y + 5, gold, true);
+        graphics.text(font, win.name, left, y + 16, 0xFFFFFFFF, true);
+        graphics.text(font, chance, left, y + 27, 0xFFBBBBBB, false);
+        graphics.text(font, worth, left, y + 37, 0xFF55FF55, false);
+        graphics.text(font, from, left, y + 47, 0xFF666666, false);
     }
 
     private static void release(Minecraft client, Held held) {
@@ -648,11 +818,59 @@ public class DropRoulette {
         spin.id = "SCATHA;0";
         spin.name = "Scatha Pet (test)";
         spin.odds = 133;
+        spin.percent = 100.0 / 133;
         spin.duration = Settings.get().rouletteSeconds * 1000L;
         spin.seed = random.nextLong();
         spin.won = random.nextBoolean();
         spin.baseline = Long.MAX_VALUE;
+        if (Settings.get().rouletteWinCard) Prices.get(Prices.unsure(spin.id));
         start(spin, System.currentTimeMillis());
+    }
+
+    // What the three slots show. A win is three stars. The slots all stop together with the
+    // number, so nothing about them gives the answer away early
+    static int[] faces(long seed, int step, boolean won) {
+        boolean last = step >= STEPS;
+        if (last && won) return new int[] {0, 0, 0};
+        Random r = new Random(seed * 31 + step * 104729L);
+        int[] faces = {r.nextInt(FACES), r.nextInt(FACES), r.nextInt(FACES)};
+        // Three of a kind only ever means a win
+        if (last && faces[0] == faces[1] && faces[1] == faces[2]) faces[2] = (faces[2] + 1) % FACES;
+        return faces;
+    }
+
+    private static ItemStack face(int index) {
+        return new ItemStack(switch (index) {
+            case 0 -> Items.NETHER_STAR;
+            case 1 -> Items.DIAMOND;
+            case 2 -> Items.EMERALD;
+            case 3 -> Items.GOLD_INGOT;
+            case 4 -> Items.AMETHYST_SHARD;
+            case 5 -> Items.REDSTONE;
+            default -> Items.LAPIS_LAZULI;
+        });
+    }
+
+    // How tall one spin is. A big reward chest leaves the slots off so it still fits
+    static int rowHeight(int count) {
+        return Settings.get().rouletteSlots && count <= VISIBLE ? ROW + REELS : ROW;
+    }
+
+    // The three slots, then the usual box underneath
+    static void drawSpin(GuiGraphicsExtractor graphics, int x, int y, int height, String name, int odds, int number,
+            int color, int[] faces, int border) {
+        if (height > ROW) {
+            graphics.fill(x, y, x + WIDTH, y + REELS, 0xB0101014);
+            int left = x + (WIDTH - 3 * SLOT - 8) / 2;
+            for (int i = 0; i < 3; i++) {
+                int slot = left + i * (SLOT + 4);
+                graphics.fill(slot, y + 2, slot + SLOT, y + 2 + SLOT, 0xFF26262E);
+                graphics.outline(slot, y + 2, SLOT, SLOT, border);
+                graphics.item(face(faces[i]), slot + 1, y + 3);
+            }
+            y += REELS;
+        }
+        drawRow(graphics, x, y, name, odds, number, color);
     }
 
     static void drawRow(GuiGraphicsExtractor graphics, int x, int y, String name, int odds, int number, int color) {
@@ -665,15 +883,23 @@ public class DropRoulette {
     }
 
     static void draw(GuiGraphicsExtractor graphics, long now) {
-        int x = Math.min(Hud.x("roulette", graphics.guiWidth()), graphics.guiWidth() - WIDTH);
-        int y = Hud.y("roulette", graphics.guiHeight());
+        int x = Math.min(Hud.x("roulette", graphics.guiWidth()),
+                graphics.guiWidth() - WIDTH * Hud.percent("roulette") / 100);
+        int top = Hud.y("roulette", graphics.guiHeight());
+        Hud.scaled(graphics, "roulette", x, top, () -> drawSpins(graphics, now, x, top));
+        drawCard(graphics, now);
+    }
+
+    private static void drawSpins(GuiGraphicsExtractor graphics, long now, int x, int y) {
+        int height = rowHeight(spins.size());
         for (Spin spin : spins) {
             long elapsed = now - spin.started;
             boolean done = elapsed >= spin.duration;
-            int number = number(spin, done ? STEPS : Math.min(STEPS - 1, step(elapsed, spin.duration)));
+            int step = done ? STEPS : Math.min(STEPS - 1, step(elapsed, spin.duration));
             int color = !done ? 0xFFFFFFFF : spin.won ? 0xFFFFCC22 : 0xFF999999;
-            drawRow(graphics, x, y, spin.name, spin.odds, number, color);
-            y += ROW;
+            drawSpin(graphics, x, y, height, spin.name, spin.odds, number(spin, step), color,
+                    faces(spin.seed, step, spin.won), done && spin.won ? 0xFFFFCC22 : 0xFF55555F);
+            y += height;
         }
     }
 }

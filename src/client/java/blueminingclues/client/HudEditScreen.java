@@ -12,6 +12,10 @@ public class HudEditScreen extends Screen {
     private String dragging;
     private int grabX;
     private int grabY;
+    // The element being resized by its corner
+    private String resizing;
+    private static final int HANDLE = 6;
+    private static final List<Commissions.Active> SAMPLE = List.of(new Commissions.Active("Mithril Miner", 34));
 
     public HudEditScreen(Screen parent) {
         super(Component.literal("Move HUD"));
@@ -20,7 +24,11 @@ public class HudEditScreen extends Screen {
 
     @Override
     protected void init() {
-        addRenderableWidget(Button.builder(Component.literal("Reset positions"), b -> Settings.get().hud.clear())
+        addRenderableWidget(Button.builder(Component.literal("Reset layout"), b -> {
+            Settings.get().hud.clear();
+            Settings.get().hudScale.clear();
+            Settings.get().mapSize = new Settings().mapSize;
+        })
                 .bounds(width / 2 - 105, height - 30, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
                 .bounds(width / 2 + 5, height - 30, 100, 20).build());
@@ -54,40 +62,125 @@ public class HudEditScreen extends Screen {
         return sample(name).stream().mapToInt(font::width).max().orElse(20);
     }
 
+    // Where an element is on screen as { left, top, width, height }
+    private int[] box(String name) {
+        // The minimap's width already includes its size
+        float scale = name.equals("minimap") ? 1 : Hud.percent(name) / 100f;
+        int w = Math.round(boxWidth(name) * scale);
+        // The commission bar makes that one a little taller than its lines
+        int tall = name.equals("commissions") ? Commissions.height(SAMPLE, "Dwarven Mines") 
+                : name.equals("roulette") ? DropRoulette.rowHeight(1) : sample(name).size() * 10;
+        int h = Math.round(tall * scale);
+        int x = Hud.x(name, width);
+        if (name.equals("roulette")) x = Math.min(x, width - w);
+        return new int[] {x, Hud.y(name, height), w, h};
+    }
+
+    // The topmost element under the mouse, or null
+    private String at(double mx, double my) {
+        for (String name : Hud.ELEMENTS.reversed()) {
+            int[] box = box(name);
+            if (mx >= box[0] - 2 && mx < box[0] + box[2] + 2 && my >= box[1] - 1 && my < box[1] + box[3]) return name;
+        }
+        return null;
+    }
+
+    // The element whose resize corner is under the mouse, or null
+    private String cornerAt(double mx, double my) {
+        for (String name : Hud.ELEMENTS.reversed()) {
+            int[] box = box(name);
+            int right = box[0] + box[2] + 2;
+            int bottom = box[1] + box[3];
+            if (mx >= right - HANDLE && mx < right + 2 && my >= bottom - HANDLE && my < bottom + 2) return name;
+        }
+        return null;
+    }
+
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(font, "Drag the text where you want it", width / 2, height - 45, 0xFFFFFFFF);
+        graphics.centeredText(font, "Drag to move. Scroll or drag a corner to resize.", width / 2, height - 52, 0xFFFFFFFF);
+        graphics.centeredText(font, "Right-click to open its settings.", width / 2, height - 42, 0xFFFFFFFF);
+        String active = resizing != null ? resizing : dragging != null ? dragging : at(mouseX, mouseY);
         for (String name : Hud.ELEMENTS) {
-            int x = Hud.x(name, width);
-            int y = Hud.y(name, height);
-            graphics.fill(x - 2, y - 1, x + boxWidth(name) + 2, y + sample(name).size() * 10,
-                    0x50000000 | Settings.get().accentColor);
-            if (name.equals("collections")) Collections.drawSample(graphics);
-            else if (name.equals("minimap")) Hollows.drawMap(graphics);
-            else if (name.equals("roulette")) DropRoulette.drawRow(graphics, x, y, "Drop roulette", 1000, 427, 0xFFFFFFFF);
-            else Hud.draw(graphics, name, sample(name));
+            int[] box = box(name);
+            int x = box[0];
+            int y = box[1];
+            graphics.fill(x - 2, y - 1, x + box[2] + 2, y + box[3], 0x50000000 | Settings.get().accentColor);
+            if (name.equals("collections")) {
+                Hud.scaled(graphics, name, x, y, () -> Collections.drawSample(graphics));
+            } else if (name.equals("commissions")) {
+                Commissions.draw(graphics, SAMPLE, "Dwarven Mines");
+            } else if (name.equals("minimap")) {
+                Hollows.drawMap(graphics);
+            } else if (name.equals("roulette")) {
+                Hud.scaled(graphics, name, x, y,
+                        () -> DropRoulette.drawSpin(graphics, x, y, DropRoulette.rowHeight(1), "Drop roulette", 1000,
+                                427, 0xFFFFFFFF, new int[] {1, 0, 3}, 0xFF55555F));
+            } else {
+                Hud.draw(graphics, name, sample(name));
+            }
+            graphics.fill(x + box[2] + 2 - HANDLE, y + box[3] - HANDLE, x + box[2] + 2, y + box[3], 0xC0FFFFFF);
+        }
+        if (active != null) {
+            int[] box = box(active);
+            String size = Hud.percent(active) + "%";
+            int y = box[1] >= 12 ? box[1] - 11 : box[1] + box[3] + 2;
+            graphics.fill(box[0] - 2, y - 1, box[0] + font.width(size) + 2, y + 9, 0xD0000000);
+            graphics.text(font, size, box[0], y, 0xFFFFFFFF, true);
         }
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        for (String name : Hud.ELEMENTS) {
-            int x = Hud.x(name, width);
-            int y = Hud.y(name, height);
-            if (event.x() >= x - 2 && event.x() < x + boxWidth(name) + 2
-                    && event.y() >= y - 1 && event.y() < y + sample(name).size() * 10) {
-                dragging = name;
-                grabX = (int) event.x() - x;
-                grabY = (int) event.y() - y;
+        if (event.button() == 1) {
+            String name = at(event.x(), event.y());
+            if (name != null) {
+                openSettings(name);
+                return true;
+            }
+        } else if (event.button() == 0) {
+            resizing = cornerAt(event.x(), event.y());
+            if (resizing != null) return true;
+            dragging = at(event.x(), event.y());
+            if (dragging != null) {
+                int[] box = box(dragging);
+                grabX = (int) event.x() - box[0];
+                grabY = (int) event.y() - box[1];
                 return true;
             }
         }
         return super.mouseClicked(event, doubled);
     }
 
+    private void openSettings(String name) {
+        Settings.save();
+        minecraft.gui.setScreen(switch (name) {
+            case "stats", "ping", "tps", "fps" -> SettingsScreen.at(11, "On-screen text", this);
+            case "profit" -> SettingsScreen.at(1, "Profit tracker", this);
+            case "collections" -> SettingsScreen.at(1, "Collection tracker", this);
+            case "commissions" -> SettingsScreen.at(1, "Commissions", this);
+            case "king" -> SettingsScreen.at(1, "King Talisman", this);
+            case "powder" -> SettingsScreen.at(1, "Powder tracker", this);
+            case "chests" -> SettingsScreen.at(1, "Treasure chests", this);
+            case "events" -> SettingsScreen.at(1, "Mining events", this);
+            case "splits" -> SettingsScreen.at(1, "Nucleus run splits", this);
+            case "scatha" -> SettingsScreen.at(2, "Scatha tracker", this);
+            case "minimap" -> SettingsScreen.at(3, "Crystal Hollows", this);
+            case "roulette" -> SettingsScreen.at(5, "Drop roulette", this);
+            default -> SettingsScreen.at(11, "On-screen text", this);
+        });
+    }
+
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        if (resizing != null) {
+            // The corner follows the mouse across
+            int[] box = box(resizing);
+            double wanted = Math.max(1, event.x() - box[0]);
+            Hud.setPercent(resizing, (int) Math.round(wanted * Hud.percent(resizing) / Math.max(1, box[2])));
+            return true;
+        }
         if (dragging == null) return super.mouseDragged(event, deltaX, deltaY);
         int[] pos = Hud.saved(dragging);
         pos[0] = (int) event.x() - grabX;
@@ -96,8 +189,17 @@ public class HudEditScreen extends Screen {
     }
 
     @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        String name = at(mouseX, mouseY);
+        if (name == null || scrollY == 0) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        Hud.setPercent(name, Hud.percent(name) + (scrollY > 0 ? 10 : -10));
+        return true;
+    }
+
+    @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         dragging = null;
+        resizing = null;
         return super.mouseReleased(event);
     }
 

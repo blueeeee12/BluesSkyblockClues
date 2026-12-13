@@ -109,7 +109,15 @@ public class Hollows {
         }
     }
 
+    // Numbered grottos and compass guesses share their place's color
+    private static int color(String name) {
+        String place = name.replaceFirst("^Compass: ", "").replaceFirst(" \\d+$", "");
+        return PLACES.getOrDefault(place, 0xFF55FFAA);
+    }
+
     private static void discover(String name, BlockPos pos) {
+        // The real place replaces where the compass thought it was
+        found.remove("Compass: " + name);
         found.putIfAbsent(name, pos);
     }
 
@@ -136,7 +144,7 @@ public class Hollows {
     private static void drawWorld() {
         if (!Settings.get().hollowsWaypoints || !inHollows()) return;
         Markers.mark(NUCLEUS, "Crystal Nucleus", 0xFFFFFFFF, false);
-        found.forEach((name, pos) -> Markers.mark(pos, name, PLACES.get(name), true));
+        found.forEach((name, pos) -> Markers.mark(pos, name, color(name), true));
     }
 
     static int mapPixels() {
@@ -160,7 +168,7 @@ public class Hollows {
             int x = (int) onMap(pos.getX());
             int y = (int) onMap(pos.getZ());
             graphics.fill(x - 3, y - 3, x + 3, y + 3, 0xFF000000);
-            graphics.fill(x - 2, y - 2, x + 2, y + 2, PLACES.get(name));
+            graphics.fill(x - 2, y - 2, x + 2, y + 2, color(name));
         });
         if (player != null) {
             pose.translate(onMap(player.getX()), onMap(player.getZ()));

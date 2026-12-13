@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -79,7 +80,7 @@ public class Commissions {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("blueminingclues", "commissions"), (graphics, delta) -> {
             if (Settings.get().commissions && !active.isEmpty() && !Hud.editing()
                     && Minecraft.getInstance().player != null) {
-                Hud.draw(graphics, "commissions", lines(active, Stats.area()));
+                draw(graphics, active, Stats.area());
             }
         });
     }
@@ -130,6 +131,41 @@ public class Commissions {
             if (s.commissionHelp && commission.percent() < 100) lines.add("  " + task.text());
         }
         return lines;
+    }
+
+    // The text, with a bar under each commission when that's on
+    static void draw(GuiGraphicsExtractor graphics, List<Active> list, String area) {
+        int x = Hud.x("commissions", graphics.guiWidth());
+        int top = Hud.y("commissions", graphics.guiHeight());
+        boolean bars = Settings.get().commissionBar;
+        var font = Minecraft.getInstance().font;
+        Hud.scaled(graphics, "commissions", x, top, () -> {
+            int color = Colors.argb("commissions");
+            graphics.text(font, "Commissions", x, top, color, true);
+            int y = top + 10;
+            for (Active commission : list) {
+                // Its own lines, without the title
+                List<String> own = lines(List.of(commission), area);
+                for (String line : own.subList(1, own.size())) {
+                    graphics.text(font, line, x, y, color, true);
+                    y += 10;
+                }
+                if (bars && own.size() > 1) {
+                    boolean done = commission.percent() >= 100;
+                    int filled = (int) Math.round(100 * Math.clamp(commission.percent(), 0, 100) / 100);
+                    graphics.fill(x, y, x + 102, y + 5, 0xC0000000);
+                    graphics.fill(x + 1, y + 1, x + 1 + filled, y + 4,
+                            Colors.argb(done ? "barDone" : "commissionBar"));
+                    y += 8;
+                }
+            }
+        });
+    }
+
+    // How tall that is, before any resizing
+    static int height(List<Active> list, String area) {
+        int lines = lines(list, area).size();
+        return lines * 10 + (Settings.get().commissionBar ? (list.size()) * 8 : 0);
     }
 
     // A commission's description, as shown in the Commissions menu

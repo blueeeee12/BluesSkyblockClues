@@ -29,6 +29,7 @@ public class Colors {
             case "accent" -> s.accentColor;
             case "panel" -> s.panelColor;
             case "splits" -> 0x99E6FF;
+            case "commissionBar" -> 0x8B87D9;
             case "menuSide" -> 0x0E0D12;
             case "menuSection" -> 0x2A2834;
             case "menuRow" -> 0xFFFFFF;

@@ -56,7 +56,9 @@ public class Scanner {
     // Lets the launch test scan outside the Crystal Hollows
     static boolean force;
     private static int ticks;
-    private static boolean recorded;
+    private static final Set<String> recorded = new HashSet<>();
+    // Where each grotto was found, since a lobby has several
+    private static final List<BlockPos> grottos = new ArrayList<>();
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(Scanner::tick);
@@ -157,14 +159,18 @@ public class Scanner {
             level = client.level;
             scannedChunks.clear();
             scannedPlaces.clear();
-            recorded = false;
+            recorded.clear();
+            grottos.clear();
         }
         if (!Settings.get().hollowsScanner || client.level == null || client.player == null) return;
         if (!force && !Stats.area().equals("Crystal Hollows")) return;
         load();
         // Goes over everything again every 30 seconds, in case a chunk changed after its first look
         if (++ticks % 600 == 0) scannedChunks.clear();
-        if (ticks % 20 == 0) recordTemple(client);
+        if (ticks % 20 == 0) {
+            recordMissed(client, "Jungle Temple", "temple", !scannedPlaces.contains("Jungle Temple"));
+            recordMissed(client, "Fairy Grotto", "grotto", !nearGrotto(client.player.blockPosition(), 100));
+        }
 
         // Nearest chunks first, stopping after 3 milliseconds so the game stays smooth
         long stop = System.nanoTime() + 3_000_000;
@@ -189,12 +195,12 @@ public class Scanner {
         }
     }
 
-    // If you're standing in the Jungle Temple and scanning missed it, save the blocks around
-    // you to a file, so the pattern can be corrected from the real thing
-    private static void recordTemple(Minecraft client) {
-        if (recorded || scannedPlaces.contains("Jungle Temple")) return;
-        if (!force && Markers.sidebar().stream().noneMatch(line -> line.contains("Jungle Temple"))) return;
-        recorded = true;
+    // If you're standing somewhere scanning should have found and didn't, save the blocks
+    // around you to a file, so the pattern can be corrected from the real thing
+    private static void recordMissed(Minecraft client, String place, String shortName, boolean missed) {
+        if (!missed || recorded.contains(place)) return;
+        if (!force && Markers.sidebar().stream().noneMatch(line -> line.contains(place))) return;
+        recorded.add(place);
         BlockPos at = client.player.blockPosition();
         StringBuilder out = new StringBuilder("player " + at.getX() + " " + at.getY() + " " + at.getZ() + "\n");
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -208,7 +214,7 @@ public class Scanner {
                 }
             }
         }
-        Path file = FabricLoader.getInstance().getConfigDir().resolve("blueminingclues-temple-blocks.txt.gz");
+        Path file = FabricLoader.getInstance().getConfigDir().resolve("blueminingclues-" + shortName + "-blocks.txt.gz");
         Thread writer = new Thread(() -> {
             try (var stream = new GZIPOutputStream(Files.newOutputStream(file))) {
                 stream.write(out.toString().getBytes(StandardCharsets.UTF_8));
@@ -218,7 +224,12 @@ public class Scanner {
         });
         writer.start();
         client.gui.hud.getChat().addClientSystemMessage(Component.literal(
-                "[blueminingclues] The scanner missed this temple. Saved its blocks to config/" + file.getFileName()));
+                "[blueminingclues] The scanner missed this " + shortName + ". Saved its blocks to config/" + file.getFileName()));
+    }
+
+    private static boolean nearGrotto(BlockPos pos, int reach) {
+        return grottos.stream().anyMatch(g -> Math.abs(g.getX() - pos.getX()) < reach
+                && Math.abs(g.getZ() - pos.getZ()) < reach);
     }
 
     private static void scan(Minecraft client, LevelChunk chunk, int cx, int cz) {
@@ -244,7 +255,9 @@ public class Scanner {
 
     private static void check(Minecraft client, LevelChunk chunk, Shape shape, BlockPos base,
                               BlockPos.MutableBlockPos pos) {
-        if (scannedPlaces.contains(shape.place()) || !shape.where().test(base)) return;
+        boolean grotto = shape.place().equals("Fairy Grotto");
+        if (!grotto && scannedPlaces.contains(shape.place()) || !shape.where().test(base)) return;
+        if (grotto && (nearGrotto(base, 80) || grottos.size() >= 12)) return;
         // The Crystal Nucleus has magenta glass of its own, and no structure is inside it
         if (base.getX() >= 463 && base.getX() <= 564 && base.getZ() >= 462 && base.getZ() <= 565
                 && base.getY() >= 60) return;
@@ -253,10 +266,15 @@ public class Scanner {
             if (!shape.column().get(i).matches(chunk.getBlockState(pos))) return;
         }
         BlockPos at = base.offset(shape.dx(), shape.dy(), shape.dz());
-        scannedPlaces.add(shape.place());
+        String name = shape.place();
+        scannedPlaces.add(name);
+        if (grotto) {
+            grottos.add(base);
+            if (grottos.size() > 1) name += " " + grottos.size();
+        }
         // Better than a spot marked from where you were standing
-        Hollows.found.put(shape.place(), at);
+        Hollows.found.put(name, at);
         client.gui.hud.getChat().addClientSystemMessage(Component.literal("[blueminingclues] Found "
-                + shape.place() + " at " + at.getX() + " " + at.getY() + " " + at.getZ()));
+                + name + " at " + at.getX() + " " + at.getY() + " " + at.getZ()));
     }
 }

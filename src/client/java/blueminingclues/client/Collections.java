@@ -96,7 +96,9 @@ public class Collections {
             Settings s = Settings.get();
             if ((s.collections && !s.trackedCollections.isEmpty() || s.bestiary && !s.trackedBestiary.isEmpty()) && !Hud.editing()
                     && Minecraft.getInstance().player != null && !Stats.area().isEmpty()) {
-                draw(graphics, s.collections ? s.trackedCollections : List.of());
+                Hud.scaled(graphics, "collections", Hud.x("collections", graphics.guiWidth()),
+                        Hud.y("collections", graphics.guiHeight()),
+                        () -> draw(graphics, s.collections ? s.trackedCollections : List.of()));
             }
         });
     }

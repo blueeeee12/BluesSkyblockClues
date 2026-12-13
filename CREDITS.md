@@ -13,3 +13,5 @@ it, under the licenses in the `licenses` folder.
 | [meowdding-repo](https://github.com/meowdding/meowdding-repo) | Item data | MIT |
 | [Custom Hand Model](https://github.com/j4top/chm) by j4top | Viewmodel changer | MIT |
 | [CHChests](https://github.com/TC6IDM/CHChests) | Crystal Nucleus bounds | Public domain |
+
+Auction prices on the drop win card are provided by [SkyCofl](https://sky.coflnet.com).

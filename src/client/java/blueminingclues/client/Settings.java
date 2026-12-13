@@ -31,6 +31,8 @@ public class Settings {
     public boolean tpsDisplay = true;
     public boolean fpsDisplay = true;
     public java.util.Map<String, int[]> hud = new java.util.HashMap<>();
+    // Size of each HUD element in percent, where it isn't 100
+    public java.util.Map<String, Integer> hudScale = new java.util.HashMap<>();
     public boolean noCursorReset = true;
     public boolean scrollTooltips = true;
     public boolean scrollLock = false;
@@ -134,6 +136,9 @@ public class Settings {
     public boolean rouletteGifts = true;
     public boolean rouletteSacks = true;
     public boolean rouletteMeter = true;
+    public boolean rouletteSlots = true;
+    public boolean rouletteWinCard = true;
+    public boolean rouletteQuiet = true;
     public java.util.Map<String, RewardChests.Meter> rouletteMeters = new java.util.HashMap<>();
     public boolean scatha = true;
     public boolean scathaTimer = true;
@@ -151,6 +156,8 @@ public class Settings {
     public boolean hollowsScanner;
     public boolean autoUpdate = true;
     public boolean splits = true;
+    public boolean compassSolver = true;
+    public boolean commissionBar = true;
     public boolean splitList = true;
     public int splitStart; // last run ends, first crystal
     public int splitEnd; // loot claimed, last crystal placed

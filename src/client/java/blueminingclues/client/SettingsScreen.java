@@ -88,8 +88,22 @@ public class SettingsScreen extends Screen {
     // Where you grabbed the title bar, while moving the menu
     private double[] grab;
 
+    // A section to scroll to when opening, and the screen to go back to afterwards
+    private String jumpTo;
+    private Screen back;
+
     public SettingsScreen() {
         super(Component.literal("blueminingclues"));
+    }
+
+    // Opens on one section, already unfolded
+    static SettingsScreen at(int whichTab, String section, Screen back) {
+        tab = whichTab;
+        Settings.get().menuSections.put(TABS[whichTab] + "/" + section, true);
+        SettingsScreen screen = new SettingsScreen();
+        screen.jumpTo = section;
+        screen.back = back;
+        return screen;
     }
 
     @Override
@@ -104,6 +118,17 @@ public class SettingsScreen extends Screen {
             build();
         });
         build();
+        if (jumpTo != null) {
+            int above = 0;
+            for (Row row : rows) {
+                if (row.type == Type.HEADER && row.name.equals(jumpTo)) {
+                    scroll = above;
+                    break;
+                }
+                above += row.height();
+            }
+            jumpTo = null;
+        }
     }
 
     private void header(String name) {
@@ -380,6 +405,7 @@ public class SettingsScreen extends Screen {
         toggle("What to do", () -> s.commissionHelp, () -> s.commissionHelp = !s.commissionHelp);
         button("Progress as", () -> Commissions.FORMATS[Math.floorMod(s.commissionFormat, 2)],
                 () -> s.commissionFormat = (s.commissionFormat + 1) % 2);
+        toggle("Completion bar", () -> s.commissionBar, () -> s.commissionBar = !s.commissionBar); swatch("commissionBar");
         header("Nucleus run splits");
         toggle("Enabled", () -> s.splits, () -> s.splits = !s.splits); swatch("splits");
         toggle("Show each split", () -> s.splitList, () -> s.splitList = !s.splitList);
@@ -468,6 +494,7 @@ public class SettingsScreen extends Screen {
         toggle("Corpse highlight", () -> s.corpses, () -> s.corpses = !s.corpses); swatch("corpse");
         toggle("Corpse beam", () -> s.corpseBeam, () -> s.corpseBeam = !s.corpseBeam); swatch("corpseBeam");
         header("Crystal Hollows");
+        toggle("Wishing Compass solver", () -> s.compassSolver, () -> s.compassSolver = !s.compassSolver);
         toggle("Location waypoints", () -> s.hollowsWaypoints, () -> s.hollowsWaypoints = !s.hollowsWaypoints);
         toggle("Minimap", () -> s.minimap, () -> s.minimap = !s.minimap);
         slider("Minimap size %", 100, 300, () -> s.mapSize, v -> s.mapSize = v);
@@ -504,6 +531,11 @@ public class SettingsScreen extends Screen {
         header("Drop roulette");
         toggle("Enabled", () -> s.roulette, () -> s.roulette = !s.roulette);
         button("Which drops", () -> s.rouletteDrops.size() + " on", () -> minecraft.gui.setScreen(new DropPickScreen(this)));
+        toggle("Three slots above the number", () -> s.rouletteSlots, () -> s.rouletteSlots = !s.rouletteSlots);
+        toggle("Show drop chance and price on a win", () -> s.rouletteWinCard,
+                () -> s.rouletteWinCard = !s.rouletteWinCard);
+        toggle("Dyes and common finds: spin on drop only", () -> s.rouletteQuiet,
+                () -> s.rouletteQuiet = !s.rouletteQuiet);
         slider("Spin seconds", 3, 10, () -> s.rouletteSeconds, v -> s.rouletteSeconds = v);
         slider("Volume", 0, 100, () -> s.rouletteVolume, v -> s.rouletteVolume = v);
         slider("Your Magic Find", 0, 900, () -> s.rouletteMagicFind, v -> s.rouletteMagicFind = v);
@@ -1089,7 +1121,7 @@ public class SettingsScreen extends Screen {
     }
 
     // A rectangle with rounded corners
-    private static void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+    static void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
         int r = Math.min(Settings.get().menuCorner, Math.min(w, h) / 2);
         for (int i = 0; i < r; i++) {
             float d = r - i - 0.5f;
@@ -1196,7 +1228,12 @@ public class SettingsScreen extends Screen {
     @Override
     public void onClose() {
         commit();
-        super.onClose();
+        if (back == null) {
+            super.onClose();
+            return;
+        }
+        Settings.save();
+        minecraft.gui.setScreen(back);
     }
 
     @Override

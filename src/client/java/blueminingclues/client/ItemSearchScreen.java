@@ -28,6 +28,8 @@ public class ItemSearchScreen extends Screen {
     private ItemSearch.Result hovered;
     private int scroll;
     private int version;
+    private int mouseX;
+    private int mouseY;
 
     public ItemSearchScreen(String query) {
         super(Component.literal("Item search"));
@@ -43,7 +45,7 @@ public class ItemSearchScreen extends Screen {
     }
 
     private int rows() {
-        return Math.max(1, (Math.min(height - 8, 236) - 72) / SLOT);
+        return Math.max(1, (Math.min(height - 8, 244) - 82) / SLOT);
     }
 
     private int left() {
@@ -51,7 +53,7 @@ public class ItemSearchScreen extends Screen {
     }
 
     private int top() {
-        return (height - (72 + rows() * SLOT)) / 2;
+        return (height - (82 + rows() * SLOT)) / 2;
     }
 
     @Override
@@ -59,7 +61,9 @@ public class ItemSearchScreen extends Screen {
         version = ItemSearch.version;
         all = ItemSearch.results();
         String text = box == null ? startText : box.getValue();
-        box = new EditBox(font, left() + 8, top() + 20, panelWidth() - 76, 16, Component.literal("Search"));
+        box = new EditBox(font, left() + 14, top() + 34, panelWidth() - 90, 12, Component.literal("Search"));
+        box.setBordered(false);
+        box.setHint(Component.literal("Search names and descriptions..."));
         box.setMaxLength(60);
         box.setValue(text);
         box.setResponder(value -> scroll = 0);
@@ -98,19 +102,20 @@ public class ItemSearchScreen extends Screen {
         return count / 1_000_000 + "M";
     }
 
-    private void button(GuiGraphicsExtractor graphics, int x, int y, int w, String label, boolean on, Runnable click) {
-        graphics.fill(x, y, x + w, y + 14, on ? 0xFF000000 | Settings.get().accentColor : 0xFF33323D);
-        graphics.centeredText(font, label, x + w / 2, y + 3, 0xFF000000 | Settings.get().textColor);
-        areas.add(new Area(x, y, w, 14, click));
+    private void button(GuiGraphicsExtractor graphics, int x, int y, int w, int h, String label, boolean on,
+                        Runnable click) {
+        Ui.button(graphics, x, y, w, h, label, on ? Ui.ON : Ui.PLAIN, mouseX, mouseY);
+        areas.add(new Area(x, y, w, h, click));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
         Settings s = Settings.get();
-        int text = 0xFF000000 | s.textColor;
         int x = left();
         int y = top();
-        int bottom = y + 72 + rows() * SLOT;
+        int bottom = y + 82 + rows() * SLOT;
         areas.clear();
         hovered = null;
         if (version != ItemSearch.version) {
@@ -118,19 +123,24 @@ public class ItemSearchScreen extends Screen {
             all = ItemSearch.results();
         }
 
-        graphics.fill(x - 1, y - 1, x + panelWidth() + 1, bottom + 1, 0xFF000000 | s.accentColor);
-        graphics.fill(x, y, x + panelWidth(), bottom, 0xFF000000 | s.panelColor);
-        graphics.text(font, title, x + 8, y + 7, text, false);
-        button(graphics, x + panelWidth() - 22, y + 3, 18, "X", false, this::onClose);
-        button(graphics, x + panelWidth() - 64, y + 21, 56, byName ? "A to Z" : "Amount", false, () -> byName = !byName);
+        Ui.panel(graphics, x, y, panelWidth(), bottom - y, title.getString());
+        button(graphics, x + panelWidth() - 24, y + 6, 16, 14, "x", false, this::onClose);
+        Ui.field(graphics, x + 8, y + 30, panelWidth() - 76, 18, box.isFocused());
+        button(graphics, x + panelWidth() - 64, y + 30, 56, 18, byName ? "A to Z" : "Amount", false,
+                () -> byName = !byName);
 
-        int tabWidth = (panelWidth() - 16) / CATEGORIES.length;
-        for (int i = 0; i < CATEGORIES.length; i++) {
-            String name = CATEGORIES[i];
-            button(graphics, x + 8 + i * tabWidth, y + 40, tabWidth - 2, name, name.equals(category), () -> {
+        // Each tab gets room for its name, with what's left over shared between them
+        int words = 0;
+        for (String name : CATEGORIES) words += font.width(name);
+        int padding = (panelWidth() - 16 - words) / CATEGORIES.length;
+        int tabX = x + 8;
+        for (String name : CATEGORIES) {
+            int tab = font.width(name) + padding;
+            button(graphics, tabX, y + 52, tab - 2, 14, name, name.equals(category), () -> {
                 category = name;
                 scroll = 0;
             });
+            tabX += tab;
         }
 
         List<ItemSearch.Result> shown = shown();
@@ -140,8 +150,8 @@ public class ItemSearchScreen extends Screen {
         int gridX = x + (panelWidth() - columns * SLOT) / 2;
         for (int i = 0; i < rows() * columns; i++) {
             int slotX = gridX + i % columns * SLOT;
-            int slotY = y + 58 + i / columns * SLOT;
-            graphics.fill(slotX + 1, slotY + 1, slotX + SLOT - 1, slotY + SLOT - 1, 0xFF23222B);
+            int slotY = y + 70 + i / columns * SLOT;
+            Ui.card(graphics, slotX + 1, slotY + 1, SLOT - 2, SLOT - 2, false);
             int index = scroll * columns + i;
             if (index >= shown.size()) continue;
 
@@ -150,12 +160,12 @@ public class ItemSearchScreen extends Screen {
             graphics.itemDecorations(font, result.icon(), slotX + 2, slotY + 2, shortCount(result.count()));
             if (mouseX >= slotX && mouseX < slotX + SLOT && mouseY >= slotY && mouseY < slotY + SLOT) {
                 hovered = result;
-                graphics.fill(slotX + 1, slotY + 1, slotX + SLOT - 1, slotY + SLOT - 1, 0x40FFFFFF);
+                graphics.outline(slotX, slotY, SLOT, SLOT, 0xFF000000 | s.accentColor);
             }
         }
         String footer = all.isEmpty() ? "Open your storage, sacks and chests to add them"
                 : shown.size() + (shown.size() == 1 ? " item" : " items") + ". Click to go to one";
-        graphics.centeredText(font, footer, x + panelWidth() / 2, bottom - 11, 0xFFAAAAAA);
+        graphics.centeredText(font, footer, x + panelWidth() / 2, bottom - 10, 0x99000000 | s.textColor);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
         if (hovered != null) graphics.setComponentTooltipForNextFrame(font, tooltip(hovered), mouseX, mouseY);

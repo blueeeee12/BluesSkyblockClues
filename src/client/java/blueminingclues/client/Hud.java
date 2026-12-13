@@ -42,6 +42,30 @@ public class Hud {
         return Math.clamp(y, 0, Math.max(0, screenHeight - 10));
     }
 
+    // The minimap has its own size setting, so it's the same number here and in the menu
+    public static int percent(String name) {
+        Settings s = Settings.get();
+        return name.equals("minimap") ? s.mapSize : s.hudScale.getOrDefault(name, 100);
+    }
+
+    public static void setPercent(String name, int percent) {
+        Settings s = Settings.get();
+        if (name.equals("minimap")) s.mapSize = Math.clamp(percent, 100, 300);
+        else s.hudScale.put(name, Math.clamp(percent, 50, 300));
+    }
+
+    // Draws at the element's size, growing from its top left corner at x, y
+    public static void scaled(GuiGraphicsExtractor graphics, String name, int x, int y, Runnable drawing) {
+        float scale = percent(name) / 100f;
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(scale, scale);
+        pose.translate(-x, -y);
+        drawing.run();
+        pose.popMatrix();
+    }
+
     public static boolean editing() {
         return Minecraft.getInstance().gui.screen() instanceof HudEditScreen;
     }
@@ -49,9 +73,11 @@ public class Hud {
     public static void draw(GuiGraphicsExtractor graphics, String name, List<String> lines) {
         int x = x(name, graphics.guiWidth());
         int y = y(name, graphics.guiHeight());
-        for (int i = 0; i < lines.size(); i++) {
-            graphics.text(Minecraft.getInstance().font, lines.get(i), x, y + i * 10,
-                    Colors.argb(name), true);
-        }
+        scaled(graphics, name, x, y, () -> {
+            for (int i = 0; i < lines.size(); i++) {
+                graphics.text(Minecraft.getInstance().font, lines.get(i), x, y + i * 10,
+                        Colors.argb(name), true);
+            }
+        });
     }
 }

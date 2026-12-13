@@ -544,7 +544,7 @@ public class Profit {
         }
     }
 
-    private static String money(double value) {
+    static String money(double value) {
         double size = Math.abs(value);
         if (size >= 1_000_000_000) return String.format("%.2fB", value / 1_000_000_000);
         if (size >= 1_000_000) return String.format("%.2fM", value / 1_000_000);

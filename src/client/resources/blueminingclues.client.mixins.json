@@ -21,7 +21,8 @@
 		"PlayerLookMixin",
 		"HiddenCrosshairMixin",
 		"SlotOverlayMixin",
-		"SoundMuteMixin"
+		"SoundMuteMixin",
+		"CompassMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

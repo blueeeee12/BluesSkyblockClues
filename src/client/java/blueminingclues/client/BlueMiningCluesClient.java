@@ -68,6 +68,7 @@ public class BlueMiningCluesClient implements ClientModInitializer {
         Hollows.init();
         Scanner.init();
         Splits.init();
+        CompassSolver.init();
         Updater.init();
         Hotm.init();
         DropRoulette.init();

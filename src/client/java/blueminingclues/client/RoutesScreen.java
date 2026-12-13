@@ -15,9 +15,9 @@ import net.minecraft.network.chat.Component;
 // Pop-up list of saved routes, drawn on top of the settings menu
 public class RoutesScreen extends Screen {
     private static final int WIDTH = 360;
-    private static final int ROW = 18;
+    private static final int ROW = 21;
 
-    private record Area(int x, int y, int w, Runnable click) {}
+    private record Area(int x, int y, int w, int h, Runnable click) {}
 
     // point is -1 for the route's own row
     private record Line(Waypoints.Route route, int point) {}
@@ -29,6 +29,8 @@ public class RoutesScreen extends Screen {
     private Waypoints.Route deleting;
     private Waypoints.Route renaming;
     private int scroll = 0;
+    private int mouseX;
+    private int mouseY;
 
     public RoutesScreen(Screen parent) {
         super(Component.literal("Saved routes"));
@@ -40,11 +42,11 @@ public class RoutesScreen extends Screen {
     }
 
     private int visible() {
-        return Math.clamp((height - 110) / ROW, 1, 10);
+        return Math.clamp((height - 124) / ROW, 1, 10);
     }
 
     private int panelHeight() {
-        return 98 + visible() * ROW;
+        return 112 + visible() * ROW;
     }
 
     private int panelY() {
@@ -64,8 +66,9 @@ public class RoutesScreen extends Screen {
     @Override
     protected void init() {
         String typed = name == null ? "" : name.getValue();
-        name = new EditBox(font, panelX() + 10, panelY() + 26 + visible() * ROW, 180, 16,
+        name = new EditBox(font, panelX() + 16, panelY() + 40 + visible() * ROW, 174, 12,
                 Component.literal("Route name"));
+        name.setBordered(false);
         name.setMaxLength(30);
         name.setHint(Component.literal("Route name"));
         name.setValue(typed);
@@ -79,86 +82,107 @@ public class RoutesScreen extends Screen {
         graphics.nextStratum();
         graphics.fill(0, 0, width, height, 0x90000000);
 
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
         Settings s = Settings.get();
         int x = panelX();
         int y = panelY();
         int text = 0xFF000000 | s.textColor;
+        int faded = 0x99000000 | s.textColor;
         areas.clear();
 
-        graphics.fill(x - 1, y - 1, x + WIDTH + 1, y + panelHeight() + 1, 0xFF000000 | s.accentColor);
-        graphics.fill(x, y, x + WIDTH, y + panelHeight(), 0xFF000000 | s.panelColor);
-        graphics.text(font, title, x + 10, y + 8, text, false);
-        graphics.text(font, "You are in: " + (Stats.area().isEmpty() ? "unknown" : Stats.area()),
-                x + 110, y + 8, text, false);
-        button(graphics, x + WIDTH - 24, y + 4, 18, "X", false, this::onClose);
+        Ui.panel(graphics, x, y, WIDTH, panelHeight(), title.getString());
+        String where = Stats.area().isEmpty() ? "Unknown area" : Stats.area();
+        int chip = font.width(where) + 12;
+        Ui.box(graphics, x + WIDTH - 34 - chip, y + 6, chip, 14, 0x30000000 | s.accentColor);
+        graphics.text(font, where, x + WIDTH - 28 - chip, y + 9, text, false);
+        button(graphics, x + WIDTH - 24, y + 6, 16, 14, "x", Ui.PLAIN, this::onClose);
 
         List<Line> lines = lines();
         scroll = Math.clamp(scroll, 0, Math.max(0, lines.size() - visible()));
         for (int i = 0; i < visible() && i + scroll < lines.size(); i++) {
             Line line = lines.get(i + scroll);
             Waypoints.Route route = line.route();
-            int rowY = y + 22 + i * ROW;
+            int rowY = y + Ui.HEADER + 3 + i * ROW;
 
             if (line.point() >= 0) {
                 Waypoints.Point p = route.points.get(line.point());
                 boolean next = route.current % route.points.size() == line.point();
-                graphics.text(font, (line.point() + 1) + ".  x " + p.x() + "   y " + p.y() + "   z " + p.z()
-                        + (next ? "   < next" : ""), x + 34, rowY + 4, next ? 0xFF000000 | s.accentColor : text, false);
+                // A guide line down the side, with a dot for each point
+                graphics.fill(x + 24, rowY - 2, x + 25, rowY + ROW - 2, 0x50000000 | s.accentColor);
+                Ui.box(graphics, x + 21, rowY + 6, 7, 7,
+                        0xFF000000 | (next ? s.accentColor : Colors.rgb("menuOff")));
+                graphics.text(font, "#" + (line.point() + 1), x + 36, rowY + 6, faded, false);
+                graphics.text(font, p.x() + ", " + p.y() + ", " + p.z(), x + 62, rowY + 6, next ? text : faded, false);
+                if (next) graphics.text(font, "next", x + 190, rowY + 6, 0xFF000000 | s.accentColor, false);
                 continue;
             }
 
             boolean expanded = open.contains(route);
-            String label = route.name + " (" + route.points.size() + ") - " + Waypoints.islandName(route);
-            button(graphics, x + 10, rowY, 15, expanded ? "v" : ">", expanded, () -> {
+            boolean selected = Waypoints.routes.indexOf(route) == Waypoints.selected;
+            Runnable select = () -> Waypoints.selected = Waypoints.routes.indexOf(route);
+            Ui.card(graphics, x + 8, rowY, WIDTH - 16, ROW - 2,
+                    selected || Ui.over(mouseX, mouseY, x + 8, rowY, WIDTH - 16, ROW - 2));
+            if (selected) Ui.box(graphics, x + 8, rowY + 2, 3, ROW - 6, 0xFF000000 | s.accentColor);
+            button(graphics, x + 14, rowY + 2, 14, 15, expanded ? "-" : "+", Ui.PLAIN, () -> {
                 if (!open.remove(route)) open.add(route);
             });
-            button(graphics, x + 28, rowY, 162, label, Waypoints.routes.indexOf(route) == Waypoints.selected,
-                    () -> Waypoints.selected = Waypoints.routes.indexOf(route));
-            button(graphics, x + 193, rowY, 32, route.showAll ? "All" : "Seq", route.showAll, () -> {
+            String label = font.plainSubstrByWidth(route.name, 100);
+            graphics.text(font, label, x + 34, rowY + 6, text, false);
+            String details = route.points.size() + " - " + Waypoints.islandName(route);
+            graphics.text(font, font.plainSubstrByWidth(details, 182 - 40 - font.width(label)),
+                    x + 40 + font.width(label), rowY + 6, faded, false);
+            areas.add(new Area(x + 32, rowY, 154, ROW - 2, select));
+
+            button(graphics, x + 190, rowY + 2, 30, 15, route.showAll ? "All" : "Seq", Ui.PLAIN, () -> {
                 route.showAll = !route.showAll;
                 Waypoints.save();
             });
-            button(graphics, x + 228, rowY, 28, route.show ? "ON" : "OFF", route.show, () -> {
+            button(graphics, x + 223, rowY + 2, 28, 15, route.show ? "ON" : "OFF", route.show ? Ui.ON : Ui.PLAIN, () -> {
                 route.show = !route.show;
                 Waypoints.save();
             });
-            button(graphics, x + 259, rowY, 48, "Rename", renaming == route, () -> {
+            button(graphics, x + 254, rowY + 2, 48, 15, "Rename", renaming == route ? Ui.ON : Ui.PLAIN, () -> {
                 renaming = route;
                 name.setValue(route.name);
                 setFocused(name);
             });
-            button(graphics, x + 310, rowY, 40, deleting == route ? "Sure?" : "Delete", false, () -> {
-                if (deleting != route) {
-                    deleting = route;
-                    return;
-                }
-                if (renaming == route) stopRenaming();
-                Waypoints.delete(route);
-            });
+            button(graphics, x + 305, rowY + 2, 43, 15, deleting == route ? "Sure?" : "Delete",
+                    deleting == route ? Ui.DANGER : Ui.PLAIN, () -> {
+                        if (deleting != route) {
+                            deleting = route;
+                            return;
+                        }
+                        if (renaming == route) stopRenaming();
+                        Waypoints.delete(route);
+                    });
         }
         if (Waypoints.routes.isEmpty()) {
-            graphics.text(font, "No routes yet", x + 10, y + 28, text, false);
+            graphics.centeredText(font, "No routes yet. Name one below and press New route.",
+                    x + WIDTH / 2, y + Ui.HEADER + 16, faded);
         }
 
-        int bottom = y + 26 + visible() * ROW;
+        int bottom = y + 34 + visible() * ROW;
+        graphics.fill(x + 8, bottom - 3, x + WIDTH - 8, bottom - 2, 0x40000000 | s.accentColor);
+        Ui.field(graphics, x + 10, bottom + 2, 182, 18, name.isFocused());
         if (renaming == null) {
-            button(graphics, x + 196, bottom + 1, 75, "New route", false, () -> {
+            button(graphics, x + 196, bottom + 2, 75, 18, "New route", Ui.ON, () -> {
                 Waypoints.create(name.getValue());
                 name.setValue("");
             });
-            button(graphics, x + 275, bottom + 1, 75, "Import", false, () -> {
+            button(graphics, x + 275, bottom + 2, 75, 18, "Import", Ui.PLAIN, () -> {
                 Waypoints.paste(name.getValue());
                 name.setValue("");
             });
         } else {
-            button(graphics, x + 196, bottom + 1, 75, "Save name", true, this::saveName);
-            button(graphics, x + 275, bottom + 1, 75, "Cancel", false, this::stopRenaming);
+            button(graphics, x + 196, bottom + 2, 75, 18, "Save name", Ui.ON, this::saveName);
+            button(graphics, x + 275, bottom + 2, 75, 18, "Cancel", Ui.PLAIN, this::stopRenaming);
         }
-        button(graphics, x + 10, bottom + 24, 110, "Add point here", false, Waypoints::add);
-        button(graphics, x + 125, bottom + 24, 110, "Remove last", false, Waypoints::removeLast);
-        button(graphics, x + 240, bottom + 24, 110, "Copy route", false, Waypoints::copy);
-        button(graphics, x + 10, bottom + 46, 167, "Set to this island", false, Waypoints::moveHere);
-        button(graphics, x + 183, bottom + 46, 167, "Restart routes", false, Waypoints::restart);
+        button(graphics, x + 10, bottom + 26, 110, 18, "Add point here", Ui.PLAIN, Waypoints::add);
+        button(graphics, x + 125, bottom + 26, 110, 18, "Remove last", Ui.PLAIN, Waypoints::removeLast);
+        button(graphics, x + 240, bottom + 26, 110, 18, "Copy route", Ui.PLAIN, Waypoints::copy);
+        button(graphics, x + 10, bottom + 48, 167, 18, "Set to this island", Ui.PLAIN, Waypoints::moveHere);
+        button(graphics, x + 183, bottom + 48, 167, 18, "Restart routes", Ui.PLAIN, Waypoints::restart);
 
         // Draws the name box
         super.extractRenderState(graphics, mouseX, mouseY, delta);
@@ -174,13 +198,10 @@ public class RoutesScreen extends Screen {
         name.setValue("");
     }
 
-    private void button(GuiGraphicsExtractor graphics, int x, int y, int w, String label,
-                        boolean active, Runnable click) {
-        Settings s = Settings.get();
-        graphics.fill(x, y, x + w, y + 15, active ? 0xFF000000 | s.accentColor : 0xFF33323D);
-        graphics.centeredText(font, font.plainSubstrByWidth(label, w - 4), x + w / 2, y + 4,
-                0xFF000000 | s.textColor);
-        areas.add(new Area(x, y, w, click));
+    private void button(GuiGraphicsExtractor graphics, int x, int y, int w, int h, String label,
+                        int style, Runnable click) {
+        Ui.button(graphics, x, y, w, h, label, style, mouseX, mouseY);
+        areas.add(new Area(x, y, w, h, click));
     }
 
     @Override
@@ -197,7 +218,7 @@ public class RoutesScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         for (Area area : areas) {
             if (event.x() >= area.x() && event.x() < area.x() + area.w()
-                    && event.y() >= area.y() && event.y() < area.y() + 15) {
+                    && event.y() >= area.y() && event.y() < area.y() + area.h()) {
                 area.click().run();
                 return true;
             }
