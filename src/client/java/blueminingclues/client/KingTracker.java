@@ -29,7 +29,7 @@ public class KingTracker {
             Settings s = Settings.get();
             if (s.kingTracker && !Hud.editing() && Minecraft.getInstance().player != null
                     && (Stats.area().equals("Dwarven Mines") || s.kingEverywhere && !Stats.area().isEmpty())) {
-                Hud.draw(graphics, "king", lines(System.currentTimeMillis()));
+                Hud.draw(graphics, "king", Cache.lines("king", () -> lines(System.currentTimeMillis())));
             }
         });
     }

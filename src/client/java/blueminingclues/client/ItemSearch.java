@@ -298,8 +298,7 @@ public class ItemSearch {
     }
 
     static String skyblockId(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data == null ? "" : data.copyTag().getStringOr("id", "");
+        return Cache.data(stack).getStringOr("id", "");
     }
 
     // Which filter button a place belongs under
@@ -378,7 +377,7 @@ public class ItemSearch {
     private static List<ItemStack> parts(ItemStack drill) {
         CustomData data = drill.get(DataComponents.CUSTOM_DATA);
         if (data == null) return List.of();
-        CompoundTag tag = data.copyTag();
+        CompoundTag tag = Cache.data(drill);
         List<ItemStack> parts = new ArrayList<>();
         Item[] icons = {Items.BUCKET, Items.PISTON, Items.COMPARATOR};
         for (int i = 0; i < DRILL_PARTS.length; i++) {
@@ -406,7 +405,7 @@ public class ItemSearch {
         if (askedForNames) return;
         askedForNames = true;
         var request = HttpRequest.newBuilder(URI.create("https://api.hypixel.net/v2/resources/skyblock/items")).build();
-        HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofString()).whenComplete((response, error) -> {
+        Cache.HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString()).whenComplete((response, error) -> {
             try {
                 if (error != null || response.statusCode() != 200) throw new IllegalStateException("No item list", error);
                 Map<String, String> found = new HashMap<>();

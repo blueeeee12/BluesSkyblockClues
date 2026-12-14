@@ -119,7 +119,7 @@ public class Collections {
             e.printStackTrace();
         }
         var request = HttpRequest.newBuilder(URI.create(LIST_URL)).build();
-        HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofString()).thenAccept(response -> {
+        Cache.HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString()).thenAccept(response -> {
             try {
                 if (response.statusCode() != 200) return;
                 parseList(response.body());

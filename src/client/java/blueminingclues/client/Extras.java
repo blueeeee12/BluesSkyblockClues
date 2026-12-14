@@ -174,7 +174,6 @@ public class Extras {
     }
 
     private static CompoundTag data(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data == null ? new CompoundTag() : data.copyTag();
+        return Cache.data(stack);
     }
 }

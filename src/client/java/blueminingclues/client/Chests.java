@@ -68,9 +68,7 @@ public class Chests {
         if (now > waitingUntil) waiting = 0;
 
         BlockPos center = client.player.blockPosition();
-        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-9, -7, -9), center.offset(9, 8, 9))) {
-            if (client.level.getBlockState(pos).is(Blocks.CHEST)) noticed.putIfAbsent(pos.immutable(), now);
-        }
+        notice(client, center.offset(-9, -7, -9), center.offset(9, 8, 9), now);
 
         // The message and the block can arrive in either order
         if (waiting > 0) {
@@ -92,6 +90,31 @@ public class Chests {
             // An open lid means you got it
             return client.level.getBlockEntity(e.getKey()) instanceof ChestBlockEntity chest && chest.getOpenNess(1) > 0;
         });
+    }
+
+    // A chunk section knows which blocks it holds, so most of the box is skipped without looking
+    private static void notice(Minecraft client, BlockPos min, BlockPos max, long now) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) {
+            for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
+                var chunk = client.level.getChunk(cx, cz);
+                for (int cy = min.getY() >> 4; cy <= max.getY() >> 4; cy++) {
+                    int index = chunk.getSectionIndexFromSectionY(cy);
+                    if (index < 0 || index >= chunk.getSections().length) continue;
+                    var section = chunk.getSections()[index];
+                    if (section.hasOnlyAir() || !section.maybeHas(state -> state.is(Blocks.CHEST))) continue;
+                    for (int x = Math.max(min.getX(), cx << 4); x <= Math.min(max.getX(), (cx << 4) + 15); x++) {
+                        for (int y = Math.max(min.getY(), cy << 4); y <= Math.min(max.getY(), (cy << 4) + 15); y++) {
+                            for (int z = Math.max(min.getZ(), cz << 4); z <= Math.min(max.getZ(), (cz << 4) + 15); z++) {
+                                if (section.getBlockState(x & 15, y & 15, z & 15).is(Blocks.CHEST)) {
+                                    noticed.putIfAbsent(pos.set(x, y, z).immutable(), now);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Oldest first, since it disappears first

@@ -145,39 +145,58 @@ public class MineRoute {
             path.add(next);
             at = next.target;
         }
-        double best = length(from, path);
         boolean better = true;
         for (int round = 0; better && round < 20; round++) {
             better = false;
             for (int i = 0; i < path.size(); i++) {
                 for (int j = i + 1; j < path.size(); j++) {
-                    java.util.Collections.reverse(path.subList(i, j + 1));
-                    double length = length(from, path);
-                    if (length < best - 0.001) {
-                        best = length;
-                        better = true;
-                    } else {
+                    // Turning a stretch around only changes the leg into it and the leg out of it
+                    BlockPos before = at(from, path, i - 1);
+                    BlockPos first = path.get(i).target;
+                    BlockPos last = path.get(j).target;
+                    double change = walk(before, last) - walk(before, first);
+                    if (j + 1 < path.size()) {
+                        BlockPos after = path.get(j + 1).target;
+                        change += walk(first, after) - walk(last, after);
+                    }
+                    if (change < -0.001) {
                         java.util.Collections.reverse(path.subList(i, j + 1));
+                        better = true;
                     }
                 }
             }
             for (int i = 0; i < path.size(); i++) {
                 for (int j = 0; j < path.size(); j++) {
                     if (i == j) continue;
-                    Stop moved = path.remove(i);
-                    path.add(j, moved);
-                    double length = length(from, path);
-                    if (length < best - 0.001) {
-                        best = length;
+                    // Taking a stop out joins its neighbours, putting it in splits one leg
+                    Stop moved = path.get(i);
+                    double change = -walk(at(from, path, i - 1), moved.target);
+                    if (i + 1 < path.size()) {
+                        BlockPos after = path.get(i + 1).target;
+                        change += walk(at(from, path, i - 1), after) - walk(moved.target, after);
+                    }
+                    path.remove(i);
+                    BlockPos before = at(from, path, j - 1);
+                    change += walk(before, moved.target);
+                    if (j < path.size()) {
+                        BlockPos after = path.get(j).target;
+                        change += walk(moved.target, after) - walk(before, after);
+                    }
+                    if (change < -0.001) {
+                        path.add(j, moved);
                         better = true;
                     } else {
-                        path.remove(j);
                         path.add(i, moved);
                     }
                 }
             }
         }
         return path;
+    }
+
+    // Where you are before the first stop
+    private static BlockPos at(BlockPos from, List<Stop> path, int index) {
+        return index < 0 ? from : path.get(index).target;
     }
 
     static double length(BlockPos from, List<Stop> path) {

@@ -69,10 +69,15 @@ public class HotmPowder {
 
     // Powder it takes to get from unlocked to this level. Bonus levels from items are free
     static long spent(Perk perk, int level) {
-        long total = 0;
-        for (int i = 1; i < Math.min(level, perk.max()); i++) total += cost(perk, i);
-        return total;
+        long[] totals = TOTALS.computeIfAbsent(perk, p -> {
+            long[] table = new long[p.max() + 1];
+            for (int i = 2; i <= p.max(); i++) table[i] = table[i - 1] + cost(p, i - 1);
+            return table;
+        });
+        return totals[Math.clamp(level, 0, perk.max())];
     }
+
+    private static final Map<Perk, long[]> TOTALS = new java.util.HashMap<>();
 
     static long spentTotal(int type, Map<String, Integer> levels) {
         long total = 0;

@@ -181,11 +181,11 @@ public class ItemLocking {
 
     // Every non-stackable SkyBlock item has its own ID
     private static String uuid(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data == null ? "" : data.copyTag().getStringOr("uuid", "");
+        return Cache.data(stack).getStringOr("uuid", "");
     }
 
     private static boolean isProtected(ItemStack stack) {
+        if (Settings.get().protectedItems.isEmpty()) return false;
         String id = uuid(stack);
         return !id.isEmpty() && Settings.get().protectedItems.contains(id);
     }

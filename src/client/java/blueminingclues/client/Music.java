@@ -157,6 +157,7 @@ public class Music {
     }
 
     private static boolean draggingVolume;
+    private static final java.util.Map<String, Identifier> ICONS = new java.util.HashMap<>();
 
     private static boolean over(double mouseX, double mouseY, int screenWidth, int screenHeight) {
         if (!Settings.get().music) return false;
@@ -297,7 +298,8 @@ public class Music {
     }
 
     private static void icon(GuiGraphicsExtractor graphics, String name, int cx, int cy, int size, int color) {
-        Identifier id = Identifier.fromNamespaceAndPath("blueminingclues", "textures/music/" + name + ".png");
+        Identifier id = ICONS.computeIfAbsent(name,
+                n -> Identifier.fromNamespaceAndPath("blueminingclues", "textures/music/" + n + ".png"));
         graphics.blit(RenderPipelines.GUI_TEXTURED, id, cx - size / 2, cy - size / 2, 0, 0, size, size, size, size,
                 color);
     }

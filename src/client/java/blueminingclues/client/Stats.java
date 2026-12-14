@@ -92,10 +92,7 @@ public class Stats {
         values.clear();
         area = "";
         server = "";
-        for (var entry : connection.getListedOnlinePlayers()) {
-            var name = entry.getTabListDisplayName();
-            if (name == null) continue;
-            String line = ChatFormatting.stripFormatting(name.getString());
+        for (String line : Cache.tab(connection)) {
             Matcher island = AREA.matcher(line);
             if (island.find()) area = island.group(1);
             Matcher lobby = SERVER.matcher(line);
@@ -116,14 +113,21 @@ public class Stats {
         }
     }
 
+    private static final Map<Class<?>, java.lang.reflect.Field> FIELDS = new java.util.HashMap<>();
+
     private static <T> T field(Object owner, Class<?> ownerClass, Class<T> type) throws ReflectiveOperationException {
-        for (var field : ownerClass.getDeclaredFields()) {
-            if (field.getType() == type) {
-                field.setAccessible(true);
-                return type.cast(field.get(owner));
+        var field = FIELDS.get(type);
+        if (field == null) {
+            for (var found : ownerClass.getDeclaredFields()) {
+                if (found.getType() == type) {
+                    found.setAccessible(true);
+                    FIELDS.put(type, field = found);
+                    break;
+                }
             }
         }
-        throw new NoSuchFieldException(type.getName());
+        if (field == null) throw new NoSuchFieldException(type.getName());
+        return type.cast(field.get(owner));
     }
 
     private static void draw(GuiGraphicsExtractor graphics) {

@@ -38,9 +38,8 @@ public class Prices {
     static volatile Map<String, Double> npc = Map.of();
     private static final Map<Key, Auction> auctions = new ConcurrentHashMap<>();
     private static final Set<Key> wanted = new LinkedHashSet<>();
-    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private static final long KEEP = 300_000;
-    private static long nextBazaar;
+    private static volatile long nextBazaar;
     private static long nextAuction;
     private static boolean askedNpc;
 
@@ -50,8 +49,7 @@ public class Prices {
     }
 
     static CompoundTag data(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data == null ? new CompoundTag() : data.copyTag();
+        return Cache.data(stack);
     }
 
     // The name the bazaar or auction house knows this item by, or null for things that aren't SkyBlock items
@@ -122,19 +120,27 @@ public class Prices {
     }
 
     private static void get(String url, Consumer<String> then) {
+        get(url, then, () -> {});
+    }
+
+    private static void get(String url, Consumer<String> then, Runnable failed) {
         var request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15))
                 .header("User-Agent", "blueminingclues").build();
-        HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString()).whenComplete((response, error) -> {
-            if (error != null || response.statusCode() != 200) return;
+        Cache.HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString()).whenComplete((response, error) -> {
+            if (error != null || response.statusCode() != 200) {
+                failed.run();
+                return;
+            }
             try {
                 then.accept(response.body());
             } catch (Exception e) {
                 System.out.println("[blueminingclues] Couldn't read prices from " + url + ": " + e);
+                failed.run();
             }
         });
     }
 
-    private static void refresh() {
+    static void refresh() {
         long now = System.currentTimeMillis();
         if (now >= nextBazaar) {
             nextBazaar = now + KEEP;
@@ -148,7 +154,7 @@ public class Prices {
                             status.get("buyPrice").getAsDouble(), status.get("sellPrice").getAsDouble()});
                 }
                 bazaar = prices;
-            });
+            }, () -> nextBazaar = System.currentTimeMillis() + 60_000);
         }
         if (!askedNpc) {
             askedNpc = true;

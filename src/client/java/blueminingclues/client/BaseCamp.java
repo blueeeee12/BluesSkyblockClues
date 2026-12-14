@@ -60,12 +60,7 @@ public class BaseCamp {
                 goals = List.of();
                 return;
             }
-            List<String> lines = new ArrayList<>();
-            for (var entry : client.getConnection().getListedOnlinePlayers()) {
-                var name = entry.getTabListDisplayName();
-                if (name != null) lines.add(ChatFormatting.stripFormatting(name.getString()));
-            }
-            goals = goals(lines, client.player.blockPosition());
+            goals = goals(Cache.tab(client.getConnection()), client.player.blockPosition());
         });
         LevelRenderEvents.BEFORE_GIZMOS.register(context -> draw());
     }

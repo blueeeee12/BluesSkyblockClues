@@ -16,6 +16,9 @@
 - Waypointer mineshaft routes now load in the matching shaft type
 - Mineshaft announcer, and an option to list the shaft's corpses, in party chat when you're in a party
 
+### Performance
+- Less work every frame and tick, so the mod costs less FPS. Features work the same as before.
+
 ## 1.0.4 (2026-12-13)
 
 ### New

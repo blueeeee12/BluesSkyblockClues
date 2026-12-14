@@ -201,10 +201,8 @@ public class Commissions {
 
         String area = Stats.area();
         active.clear();
-        for (var entry : client.getConnection().getListedOnlinePlayers()) {
-            var name = entry.getTabListDisplayName();
-            if (name == null) continue;
-            Active commission = parse(ChatFormatting.stripFormatting(name.getString()), area);
+        for (String line : Cache.tab(client.getConnection())) {
+            Active commission = parse(line, area);
             if (commission != null) active.add(commission);
         }
         // The tab list doesn't come in a set order, so keep ours steady

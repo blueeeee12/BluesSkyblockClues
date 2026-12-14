@@ -154,10 +154,7 @@ public class Powder {
         if (screen != null && screen.getTitle().getString().contains("Heart of the Mountain")) {
             ignoreUntil = ticks + 100;
         }
-        for (var entry : client.getConnection().getListedOnlinePlayers()) {
-            var name = entry.getTabListDisplayName();
-            if (name != null) read(ChatFormatting.stripFormatting(name.getString()));
-        }
+        Cache.tab(client.getConnection()).forEach(Powder::read);
     }
 
     static List<String> corpseLines() {

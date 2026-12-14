@@ -48,7 +48,7 @@ public class ItemTracker {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("blueminingclues", "items"), (graphics, delta) -> {
             if (Settings.get().itemTracker && !Hud.editing() && Minecraft.getInstance().player != null
                     && !Stats.area().isEmpty()) {
-                Hud.draw(graphics, "items", lines());
+                Hud.draw(graphics, "items", Cache.lines("items", ItemTracker::lines));
             }
         });
     }
@@ -98,8 +98,7 @@ public class ItemTracker {
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
             if (i == MENU_SLOT || stack.isEmpty()) continue;
-            CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-            if (data != null && data.copyTag().getStringOr("id", "").equals("SKYBLOCK_MENU")) continue;
+            if (Cache.data(stack).getStringOr("id", "").equals("SKYBLOCK_MENU")) continue;
             found.merge(clean(stack.getHoverName().getString()), (long) stack.getCount(), Long::sum);
         }
         return found;

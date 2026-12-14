@@ -35,10 +35,7 @@ public class Bestiary {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (++ticks % 10 != 0 || client.player == null || client.getConnection() == null
                     || !Settings.get().bestiary || Stats.area().isEmpty()) return;
-            for (var entry : client.getConnection().getListedOnlinePlayers()) {
-                var name = entry.getTabListDisplayName();
-                if (name != null) readTabLine(ChatFormatting.stripFormatting(name.getString()));
-            }
+            Cache.tab(client.getConnection()).forEach(Bestiary::readTabLine);
             if (client.gui.screen() instanceof AbstractContainerScreen<?> screen) readMenu(screen);
         });
     }

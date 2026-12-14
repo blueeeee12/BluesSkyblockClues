@@ -200,20 +200,11 @@ public class Mineshaft {
         return gem + (code.endsWith("_C") ? " Crystal" : "") + " Mineshaft (" + code + ")";
     }
 
-    private static List<String> tabLines(Minecraft client) {
-        List<String> lines = new ArrayList<>();
-        for (var entry : client.getConnection().getListedOnlinePlayers()) {
-            var display = entry.getTabListDisplayName();
-            if (display != null) lines.add(ChatFormatting.stripFormatting(display.getString()));
-        }
-        return lines;
-    }
-
     // One message per shaft, so a party isn't sent two in a row
     private static void announce(Minecraft client) {
         Settings s = Settings.get();
         if (told || shaft == null || !(s.mineshaftAnnounce || s.mineshaftListCorpses)) return;
-        String corpses = s.mineshaftListCorpses ? corpsesIn(tabLines(client)) : "";
+        String corpses = s.mineshaftListCorpses ? corpsesIn(Cache.tab(client.getConnection())) : "";
         // The tab list can take a while to fill in
         if (s.mineshaftListCorpses && corpses.isEmpty() && age < 300) return;
         told = true;
@@ -229,8 +220,8 @@ public class Mineshaft {
     }
 
     private static boolean isCorpse(ArmorStand stand) {
-        CustomData data = stand.getItemBySlot(EquipmentSlot.HEAD).get(DataComponents.CUSTOM_DATA);
-        return data != null && Extras.CORPSE_HELMETS.contains(data.copyTag().getStringOr("id", ""));
+        return Extras.CORPSE_HELMETS.contains(
+                Cache.data(stand.getItemBySlot(EquipmentSlot.HEAD)).getStringOr("id", ""));
     }
 
     private static void draw() {

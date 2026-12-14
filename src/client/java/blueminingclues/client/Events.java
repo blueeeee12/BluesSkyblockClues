@@ -32,7 +32,8 @@ public class Events {
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("blueminingclues", "events"), (graphics, delta) -> {
             if (shown() && !Hud.editing() && Minecraft.getInstance().player != null) {
-                Hud.draw(graphics, "events", lines(data, System.currentTimeMillis() + offset));
+                Hud.draw(graphics, "events", Cache.lines("events",
+                        () -> lines(data, System.currentTimeMillis() + offset)));
             }
         });
     }
@@ -48,7 +49,7 @@ public class Events {
         fetching = true;
         nextFetch = time + 60_000;
         var request = HttpRequest.newBuilder(URI.create(URL)).timeout(Duration.ofSeconds(20)).build();
-        HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofString()).whenComplete((response, error) -> {
+        Cache.HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString()).whenComplete((response, error) -> {
             try {
                 if (error != null || response.statusCode() != 200) throw new IllegalStateException("No events", error);
                 JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonObject("data");

@@ -174,14 +174,8 @@ public class CompassSolver {
     // What the compass points at depends on the area and what you're carrying
     private static String guess(int area) {
         var client = Minecraft.getInstance();
-        List<String> tab = new ArrayList<>();
-        if (client.getConnection() != null) {
-            for (var entry : client.getConnection().getListedOnlinePlayers()) {
-                if (entry.getTabListDisplayName() != null) {
-                    tab.add(ChatFormatting.stripFormatting(entry.getTabListDisplayName().getString()).strip());
-                }
-            }
-        }
+        List<String> tab = client.getConnection() == null ? List.of()
+                : Cache.tab(client.getConnection()).stream().map(String::strip).toList();
         String[] crystals = {"", "Amethyst", "Jade", "Amber", "Sapphire", "Topaz"};
         // You already have this area's crystal, so it could be anything
         if (area > 0 && tab.stream().anyMatch(line -> line.startsWith(crystals[area] + ":")

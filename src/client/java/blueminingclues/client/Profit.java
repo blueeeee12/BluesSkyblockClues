@@ -3,12 +3,6 @@
 package blueminingclues.client;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -90,10 +84,6 @@ public class Profit {
     private static final List<Pending> pending = new ArrayList<>();
 
     private record Pending(int due, String id, long amount) {}
-
-    private static volatile Map<String, double[]> bazaar = Map.of();
-    private static boolean fetching;
-    private static long nextFetch;
 
     private static void item(String id, String name, double npc) {
         ITEMS.put(id, new Item(name, npc));
@@ -233,7 +223,7 @@ public class Profit {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("blueminingclues", "profit"), (graphics, delta) -> {
             if (Settings.get().profit && !Hud.editing() && Minecraft.getInstance().player != null
                     && !Stats.area().isEmpty()) {
-                Hud.draw(graphics, "profit", lines());
+                Hud.draw(graphics, "profit", Cache.lines("profit", Profit::lines));
             }
         });
     }
@@ -392,7 +382,7 @@ public class Profit {
     private static String idOf(ItemStack stack) {
         CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
         if (custom != null) {
-            var tag = custom.copyTag();
+            var tag = Cache.data(stack);
             String id = tag.getStringOr("id", "");
             if (id.equals("ENCHANTED_BOOK") && tag.getCompoundOrEmpty("enchantments").contains("ice_cold")) {
                 return "ENCHANTMENT_ICE_COLD_1";
@@ -427,7 +417,7 @@ public class Profit {
             pending.clear();
             return;
         }
-        if (Settings.get().profit) fetchPrices();
+        if (Settings.get().profit) Prices.refresh();
         if (client.gui.screen() == null && client.options.keyAttack.isDown() && client.hitResult != null
                 && client.hitResult.getType() == HitResult.Type.BLOCK) {
             lastMined = ticks;
@@ -490,44 +480,18 @@ public class Profit {
         if (!changes.isEmpty()) record(changes);
     }
 
-    // Bazaar prices from Hypixel's public API, refreshed every five minutes
-    static void fetchPrices() {
-        long time = System.currentTimeMillis();
-        if (fetching || time < nextFetch) return;
-        fetching = true;
-        nextFetch = time + 300_000;
-        var request = HttpRequest.newBuilder(URI.create("https://api.hypixel.net/v2/skyblock/bazaar")).build();
-        HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofString()).whenComplete((response, error) -> {
-            try {
-                if (error != null || response.statusCode() != 200) throw new IllegalStateException("No prices", error);
-                JsonObject products = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonObject("products");
-                Map<String, double[]> prices = new HashMap<>();
-                for (String id : ITEMS.keySet()) {
-                    if (!products.has(id)) continue;
-                    JsonObject status = products.getAsJsonObject(id).getAsJsonObject("quick_status");
-                    // "sellPrice" is what you get selling now, "buyPrice" is what a sell offer can get
-                    prices.put(id, new double[] {status.get("sellPrice").getAsDouble(), status.get("buyPrice").getAsDouble()});
-                }
-                bazaar = prices;
-            } catch (Exception e) {
-                System.out.println("[blueminingclues] Couldn't get bazaar prices: " + e);
-                nextFetch = System.currentTimeMillis() + 60_000;
-            }
-            fetching = false;
-        });
-    }
-
     static double price(String id) {
         int mode = Math.floorMod(Settings.get().profitPrices, 3);
-        double[] market = bazaar.get(id);
-        if (mode < 2 && market != null && market[mode] > 0) return market[mode] * (1 - BAZAAR_TAX);
+        // Prices are { to buy, to sell }. Mode 0 is instant sell, mode 1 a sell offer
+        double[] market = Prices.bazaar.get(id);
+        if (mode < 2 && market != null && market[1 - mode] > 0) return market[1 - mode] * (1 - BAZAAR_TAX);
         return ITEMS.get(id).npc();
     }
 
     // What a key costs you to get, which can be far above what it sells for
     private static double cost(String id) {
-        double[] market = bazaar.get(id);
-        return market != null && market[1] > 0 ? market[1] : ITEMS.get(id).npc();
+        double[] market = Prices.bazaar.get(id);
+        return market != null && market[0] > 0 ? market[0] : ITEMS.get(id).npc();
     }
 
     static List<String> lines() {
@@ -563,7 +527,7 @@ public class Profit {
             if (left > 0) lines.add((s.profitIdleEnd == 1 ? "Starts over in: " : "Timer stops in: ") + clock(left));
             else lines.add("No profit for " + idleMinutes() + " minutes, timer stopped");
         }
-        if (s.profitPrices != 2 && bazaar.isEmpty()) lines.add("Getting bazaar prices...");
+        if (s.profitPrices != 2 && Prices.bazaar.isEmpty()) lines.add("Getting bazaar prices...");
 
         if (s.profitSplit) {
             lines.add("Gemstones: " + money(total(gems)));
