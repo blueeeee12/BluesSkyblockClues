@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.5 (2026-12-14)
 
 ### New
 - Automatic route through the possible corpse spots when you enter a Glacite Mineshaft
