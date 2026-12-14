@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### New
+- Automatic route through the possible corpse spots when you enter a Glacite Mineshaft
+- Mine-out route through the gemstone and ore veins in a mineshaft (off by default, ban risk), with /wp skip
+- Profit tracker: a timer next to the hourly rate, with pause and resume
+- Menu reorganized: new Cosmetics and Media tabs, party and sounds share a tab, and settings sit with what they belong to
+- Profit tracker: only counts items while you are mining, items that leave and come back no longer count twice, and bazaar tax is taken off
+- Profit tracker: optional idle timer of 5 to 15 minutes that stops the clock or starts over when profit stops
+- Item tracker: counts everything you gain and lose
+- Price tooltips: NPC, Bazaar, lowest BIN, 24 hour average and estimated value (auction prices by SkyCofl)
+- Powder spent and needed on Heart of the Mountain perk tooltips
+- Powder goals count the powder you are holding as soon as you join, and it can be read from the HOTM menu. Optionally counts powder spent in HOTM too
+- Waypointer mineshaft routes now load in the matching shaft type
+- Mineshaft announcer, and an option to list the shaft's corpses, in party chat when you're in a party
+
 ## 1.0.4 (2026-12-13)
 
 ### New

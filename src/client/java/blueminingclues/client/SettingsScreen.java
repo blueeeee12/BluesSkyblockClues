@@ -23,11 +23,12 @@ import net.minecraft.network.chat.Component;
 
 public class SettingsScreen extends Screen {
     private static final String[] TABS = {"Tools", "Trackers", "Scatha", "Locations", "Routes",
-            "Visuals", "Crosshair", "Viewmodel", "Inventory", "Party", "Sounds", "HUD", "Performance", "Menu"};
+            "Visuals", "Cosmetics", "Crosshair", "Viewmodel", "Inventory", "Chat & sound", "HUD", "Media",
+            "Performance", "Menu"};
     // Sidebar headings, and the first tab under each
     private static final String[] GROUPS = {"MINING", "WORLD", "LOOKS", "GENERAL"};
-    private static final int[] GROUP_STARTS = {0, 3, 5, 8};
-    private static final int VIEWMODEL = 7;
+    private static final int[] GROUP_STARTS = {0, 3, 5, 9};
+    private static final int VIEWMODEL = 8;
     private static final String[] STYLES = {"Outline", "Filled", "Both"};
     private static final int SIDE = 88;
     private static final int TOP = 28;
@@ -97,7 +98,8 @@ public class SettingsScreen extends Screen {
     }
 
     // Opens on one section, already unfolded
-    static SettingsScreen at(int whichTab, String section, Screen back) {
+    static SettingsScreen at(String tabName, String section, Screen back) {
+        int whichTab = Math.max(0, java.util.Arrays.asList(TABS).indexOf(tabName));
         tab = whichTab;
         Settings.get().menuSections.put(TABS[whichTab] + "/" + section, true);
         SettingsScreen screen = new SettingsScreen();
@@ -331,13 +333,14 @@ public class SettingsScreen extends Screen {
             case 3 -> locations(s);
             case 4 -> routes(s);
             case 5 -> visuals(s);
-            case 6 -> crosshairTab(s);
-            case 7 -> viewmodel(s.hand);
-            case 8 -> inventory(s);
-            case 9 -> party(s);
-            case 10 -> sounds(s);
+            case 6 -> cosmetics(s);
+            case 7 -> crosshairTab(s);
+            case 8 -> viewmodel(s.hand);
+            case 9 -> inventory(s);
+            case 10 -> chat(s);
             case 11 -> hudTab(s);
-            case 12 -> performance(s);
+            case 12 -> media(s);
+            case 13 -> performance(s);
             default -> menu(s);
         }
     }
@@ -380,9 +383,6 @@ public class SettingsScreen extends Screen {
         header("Abilities");
         toggle("Ability popup", () -> s.popup, () -> s.popup = !s.popup); swatch("popup");
         toggle("Ability sound", () -> s.sound, () -> s.sound = !s.sound);
-        header("Heart of the Mountain presets");
-        toggle("Enabled", () -> s.hotmPresets, () -> s.hotmPresets = !s.hotmPresets);
-        button("Saved presets", () -> "Open", () -> minecraft.gui.setScreen(new HotmScreen(this)));
         header("Mining helpers");
         toggle("Precision Mining spot", () -> s.precision, () -> s.precision = !s.precision); swatch("precision");
         colorRow("Precision color when aimed at", "precisionHit");
@@ -390,10 +390,11 @@ public class SettingsScreen extends Screen {
         header("Teleporting");
         toggle("Ether warp overlay", () -> s.etherwarp, () -> s.etherwarp = !s.etherwarp); swatch("ether");
         colorRow("Ether warp blocked", "etherBlocked");
-        header("Looking-at highlight");
-        toggle("Enabled", () -> s.lookOutline, () -> s.lookOutline = !s.lookOutline); swatch("look");
-        button("Style", () -> STYLES[Math.floorMod(s.lookStyle, 3)],
-                () -> s.lookStyle = (s.lookStyle + 1) % 3);
+        header("Heart of the Mountain perks");
+        toggle("Powder on perk tooltips", () -> s.hotmPowderTooltip, () -> s.hotmPowderTooltip = !s.hotmPowderTooltip);
+        header("Heart of the Mountain presets");
+        toggle("Enabled", () -> s.hotmPresets, () -> s.hotmPresets = !s.hotmPresets);
+        button("Saved presets", () -> "Open", () -> minecraft.gui.setScreen(new HotmScreen(this)));
     }
 
     private void trackers(Settings s) {
@@ -403,55 +404,33 @@ public class SettingsScreen extends Screen {
         button("Prices", () -> Profit.PRICE_MODES[Math.floorMod(s.profitPrices, 3)],
                 () -> s.profitPrices = (s.profitPrices + 1) % 3);
         slider("Items listed", 0, 20, () -> s.profitLines, v -> s.profitLines = v);
+        toggle("Timer and hourly rate", () -> s.profitTimer, () -> s.profitTimer = !s.profitTimer);
+        button("Timer", () -> Profit.paused() ? "Resume" : "Pause", Profit::togglePause);
+        toggle("Idle timer when profit stops", () -> s.profitIdle, () -> s.profitIdle = !s.profitIdle);
+        slider("Idle timer minutes", 5, 15, () -> s.profitIdleMinutes, v -> s.profitIdleMinutes = v);
+        button("When it runs out", () -> Profit.IDLE_ENDS[Math.floorMod(s.profitIdleEnd, 2)],
+                () -> s.profitIdleEnd = (s.profitIdleEnd + 1) % 2);
         button("Start over", () -> "Reset", Profit::reset);
-        header("Commissions");
-        toggle("Commission display", () -> s.commissions, () -> s.commissions = !s.commissions); swatch("commissions");
-        toggle("What to do", () -> s.commissionHelp, () -> s.commissionHelp = !s.commissionHelp);
-        button("Progress as", () -> Commissions.FORMATS[Math.floorMod(s.commissionFormat, 2)],
-                () -> s.commissionFormat = (s.commissionFormat + 1) % 2);
-        toggle("Completion bar", () -> s.commissionBar, () -> s.commissionBar = !s.commissionBar); swatch("commissionBar");
-        header("Nucleus run splits");
-        toggle("Enabled", () -> s.splits, () -> s.splits = !s.splits); swatch("splits");
-        toggle("Show each split", () -> s.splitList, () -> s.splitList = !s.splitList);
-        button("Timer starts when", () -> Splits.STARTS[Math.floorMod(s.splitStart, 2)],
-                () -> s.splitStart = (s.splitStart + 1) % 2);
-        button("Timer stops at", () -> Splits.ENDS[Math.floorMod(s.splitEnd, 2)],
-                () -> s.splitEnd = (s.splitEnd + 1) % 2);
-        info("Best run", () -> s.splitBest == 0 ? "None yet" : Splits.time(s.splitBest));
-        button("This run", () -> "Restart", Splits::restart);
-        button("Best run", () -> "Forget", Splits::resetBest);
-        header("King Talisman");
-        toggle("King tracker", () -> s.kingTracker, () -> s.kingTracker = !s.kingTracker); swatch("king");
-        toggle("Show on every island", () -> s.kingEverywhere, () -> s.kingEverywhere = !s.kingEverywhere);
-        button("Current king", () -> "Mark visited", KingTracker::markCurrent);
-        button("Visited kings", () -> "Reset", KingTracker::reset);
+        header("Item tracker");
+        toggle("Enabled", () -> s.itemTracker, () -> s.itemTracker = !s.itemTracker); swatch("items");
+        slider("Items shown", 3, 20, () -> s.itemLines, v -> s.itemLines = v);
+        toggle("Count changes made in menus", () -> s.itemMenus, () -> s.itemMenus = !s.itemMenus);
+        button("Start over", () -> "Reset", ItemTracker::reset);
         header("Powder tracker");
         toggle("Enabled", () -> s.powder, () -> s.powder = !s.powder);
         toggle("Exact numbers", () -> s.powderNumbers, () -> s.powderNumbers = !s.powderNumbers);
         toggle("Powder per hour", () -> s.powderHourly, () -> s.powderHourly = !s.powderHourly);
         toggle("Progress bar", () -> s.powderBar, () -> s.powderBar = !s.powderBar);
+        toggle("Goal counts powder spent in HOTM", () -> s.goalCountsSpent, () -> s.goalCountsSpent = !s.goalCountsSpent);
         colorRow("Goal reached color", "powderDone");
         button("Start over", () -> "Reset", Powder::reset);
-        header("Mithril powder");
         toggle("Track mithril", () -> s.powderMithril, () -> s.powderMithril = !s.powderMithril); swatch("powderMithril");
         slider("Mithril goal (0 = none)", 0, 20000000, () -> s.goalMithril, v -> s.goalMithril = v);
-        header("Gemstone powder");
         toggle("Track gemstone", () -> s.powderGemstone, () -> s.powderGemstone = !s.powderGemstone); swatch("powderGemstone");
         slider("Gemstone goal (0 = none)", 0, 20000000, () -> s.goalGemstone, v -> s.goalGemstone = v);
-        header("Glacite powder");
         toggle("Track glacite", () -> s.powderGlacite, () -> s.powderGlacite = !s.powderGlacite); swatch("powderGlacite");
         slider("Glacite goal (0 = none)", 0, 20000000, () -> s.goalGlacite, v -> s.goalGlacite = v);
         toggle("Count corpses opened", () -> s.powderCorpses, () -> s.powderCorpses = !s.powderCorpses);
-        header("Treasure chests");
-        toggle("Chest tracker", () -> s.chestTracker, () -> s.chestTracker = !s.chestTracker);
-        toggle("Highlight chests", () -> s.chestHighlight, () -> s.chestHighlight = !s.chestHighlight);
-        toggle("Line to next chest", () -> s.chestTracer, () -> s.chestTracer = !s.chestTracer);
-        colorRow("Open first color", "chestNext");
-        colorRow("Other chest color", "chest");
-        toggle("Lock picking helper", () -> s.chestHelper, () -> s.chestHelper = !s.chestHelper); swatch("chestSpot");
-        header("Mining events");
-        toggle("Event display", () -> s.events, () -> s.events = !s.events); swatch("events");
-        toggle("Show on every island", () -> s.eventsEverywhere, () -> s.eventsEverywhere = !s.eventsEverywhere);
         header("Collection tracker");
         toggle("Enabled", () -> s.collections, () -> s.collections = !s.collections); swatch("collections");
         button("Collections to track", () -> "Choose", () -> minecraft.gui.setScreen(new CollectionPickScreen(this)));
@@ -465,6 +444,17 @@ public class SettingsScreen extends Screen {
         header("Bestiary tracker");
         toggle("Enabled", () -> s.bestiary, () -> s.bestiary = !s.bestiary);
         button("Bestiaries to track", () -> "Choose", () -> minecraft.gui.setScreen(new BestiaryPickScreen(this)));
+        header("Commissions");
+        toggle("Commission display", () -> s.commissions, () -> s.commissions = !s.commissions); swatch("commissions");
+        toggle("What to do", () -> s.commissionHelp, () -> s.commissionHelp = !s.commissionHelp);
+        button("Progress as", () -> Commissions.FORMATS[Math.floorMod(s.commissionFormat, 2)],
+                () -> s.commissionFormat = (s.commissionFormat + 1) % 2);
+        toggle("Completion bar", () -> s.commissionBar, () -> s.commissionBar = !s.commissionBar); swatch("commissionBar");
+        header("King Talisman");
+        toggle("King tracker", () -> s.kingTracker, () -> s.kingTracker = !s.kingTracker); swatch("king");
+        toggle("Show on every island", () -> s.kingEverywhere, () -> s.kingEverywhere = !s.kingEverywhere);
+        button("Current king", () -> "Mark visited", KingTracker::markCurrent);
+        button("Visited kings", () -> "Reset", KingTracker::reset);
     }
 
     private void scathaTab(Settings s) {
@@ -491,11 +481,26 @@ public class SettingsScreen extends Screen {
     }
 
     private void locations(Settings s) {
+        header("Dwarven Base Camp");
+        toggle("Base camp waypoints", () -> s.campWaypoints, () -> s.campWaypoints = !s.campWaypoints);
+        swatch("camp");
+        toggle("Commission waypoints", () -> s.campCommissions, () -> s.campCommissions = !s.campCommissions);
+        swatch("commissionSpot");
+        toggle("Line to commission", () -> s.campLine, () -> s.campLine = !s.campLine);
         header("Glacite Mineshaft");
         toggle("Entrance waypoint", () -> s.mineshaftEntrance, () -> s.mineshaftEntrance = !s.mineshaftEntrance);
         swatch("entrance");
         toggle("Possible corpse spots", () -> s.mineshaftCorpses, () -> s.mineshaftCorpses = !s.mineshaftCorpses);
         swatch("corpseSpot");
+        toggle("Mine-out route through veins (ban risk)", () -> s.mineshaftVeins,
+                () -> s.mineshaftVeins = !s.mineshaftVeins);
+        info("Skip a vein", () -> "/wp skip");
+        toggle("Automatic route through corpse spots", () -> s.mineshaftRoute,
+                () -> s.mineshaftRoute = !s.mineshaftRoute);
+        toggle("Announce the mineshaft (party chat if in one)", () -> s.mineshaftAnnounce,
+                () -> s.mineshaftAnnounce = !s.mineshaftAnnounce);
+        toggle("List its corpses (party chat if in one)", () -> s.mineshaftListCorpses,
+                () -> s.mineshaftListCorpses = !s.mineshaftListCorpses);
         toggle("Corpse highlight", () -> s.corpses, () -> s.corpses = !s.corpses); swatch("corpse");
         toggle("Corpse ESP (through walls, ban risk)", () -> s.corpseEsp, () -> s.corpseEsp = !s.corpseEsp);
         toggle("Line to nearest ESP corpse", () -> s.corpseEspLine, () -> s.corpseEspLine = !s.corpseEspLine);
@@ -507,12 +512,26 @@ public class SettingsScreen extends Screen {
         slider("Minimap size %", 100, 300, () -> s.mapSize, v -> s.mapSize = v);
         toggle("Structure scanner", () -> s.hollowsScanner, () -> s.hollowsScanner = !s.hollowsScanner);
         info("Scanner can get you banned", () -> s.hollowsScanner ? Scanner.count() + " found" : "Off");
-        header("Dwarven Base Camp");
-        toggle("Base camp waypoints", () -> s.campWaypoints, () -> s.campWaypoints = !s.campWaypoints);
-        swatch("camp");
-        toggle("Commission waypoints", () -> s.campCommissions, () -> s.campCommissions = !s.campCommissions);
-        swatch("commissionSpot");
-        toggle("Line to commission", () -> s.campLine, () -> s.campLine = !s.campLine);
+        header("Treasure chests");
+        toggle("Chest tracker", () -> s.chestTracker, () -> s.chestTracker = !s.chestTracker);
+        toggle("Highlight chests", () -> s.chestHighlight, () -> s.chestHighlight = !s.chestHighlight);
+        toggle("Line to next chest", () -> s.chestTracer, () -> s.chestTracer = !s.chestTracer);
+        colorRow("Open first color", "chestNext");
+        colorRow("Other chest color", "chest");
+        toggle("Lock picking helper", () -> s.chestHelper, () -> s.chestHelper = !s.chestHelper); swatch("chestSpot");
+        header("Nucleus run splits");
+        toggle("Enabled", () -> s.splits, () -> s.splits = !s.splits); swatch("splits");
+        toggle("Show each split", () -> s.splitList, () -> s.splitList = !s.splitList);
+        button("Timer starts when", () -> Splits.STARTS[Math.floorMod(s.splitStart, 2)],
+                () -> s.splitStart = (s.splitStart + 1) % 2);
+        button("Timer stops at", () -> Splits.ENDS[Math.floorMod(s.splitEnd, 2)],
+                () -> s.splitEnd = (s.splitEnd + 1) % 2);
+        info("Best run", () -> s.splitBest == 0 ? "None yet" : Splits.time(s.splitBest));
+        button("This run", () -> "Restart", Splits::restart);
+        button("Best run", () -> "Forget", Splits::resetBest);
+        header("Mining events");
+        toggle("Event display", () -> s.events, () -> s.events = !s.events); swatch("events");
+        toggle("Show on every island", () -> s.eventsEverywhere, () -> s.eventsEverywhere = !s.eventsEverywhere);
     }
 
     private void routes(Settings s) {
@@ -535,6 +554,10 @@ public class SettingsScreen extends Screen {
         toggle("Hide explosions", () -> s.noExplosions, () -> s.noExplosions = !s.noExplosions);
         toggle("Hide block break particles", () -> s.noBreakParticles, () -> s.noBreakParticles = !s.noBreakParticles);
         toggle("Hide falling blocks", () -> s.noFallingBlocks, () -> s.noFallingBlocks = !s.noFallingBlocks);
+        header("Looking-at highlight");
+        toggle("Enabled", () -> s.lookOutline, () -> s.lookOutline = !s.lookOutline); swatch("look");
+        button("Style", () -> STYLES[Math.floorMod(s.lookStyle, 3)],
+                () -> s.lookStyle = (s.lookStyle + 1) % 3);
         header("Mobs");
         toggle("Hide fire on mobs", () -> s.noEntityFire, () -> s.noEntityFire = !s.noEntityFire);
         toggle("Hide dying mobs", () -> s.noDeadEntities, () -> s.noDeadEntities = !s.noDeadEntities);
@@ -550,6 +573,9 @@ public class SettingsScreen extends Screen {
         toggle("Hide food bar", () -> s.noFoodBar, () -> s.noFoodBar = !s.noFoodBar);
         toggle("Hide potion effects", () -> s.noEffects, () -> s.noEffects = !s.noEffects);
         toggle("Hide held item name", () -> s.noItemName, () -> s.noItemName = !s.noItemName);
+    }
+
+    private void cosmetics(Settings s) {
         header("Armor");
         button("Hide armor on", () -> Players.ARMOR_MODES[Math.floorMod(s.hideArmor, 4)], Players::cycleArmor);
         toggle("Only hide helmets", () -> s.helmetOnly, () -> s.helmetOnly = !s.helmetOnly);
@@ -573,6 +599,112 @@ public class SettingsScreen extends Screen {
         header("Size");
         slider("Your size %", 25, 300, () -> s.playerSize, v -> s.playerSize = v);
         button("Reset size", () -> "Reset", () -> s.playerSize = 100);
+    }
+
+    private void inventory(Settings s) {
+        header("Price tooltips");
+        toggle("Enabled", () -> s.priceTooltips, () -> s.priceTooltips = !s.priceTooltips);
+        toggle("NPC sell price", () -> s.priceNpc, () -> s.priceNpc = !s.priceNpc);
+        toggle("Bazaar prices", () -> s.priceBazaar, () -> s.priceBazaar = !s.priceBazaar);
+        toggle("Lowest BIN", () -> s.priceLowest, () -> s.priceLowest = !s.priceLowest);
+        toggle("24 hour average", () -> s.priceAverage, () -> s.priceAverage = !s.priceAverage);
+        toggle("Estimated value with upgrades", () -> s.priceValue, () -> s.priceValue = !s.priceValue);
+        button("Auction prices by SkyCofl", () -> "Website", () -> net.minecraft.util.Util.getPlatform()
+                .openUri(java.net.URI.create("https://sky.coflnet.com/data")));
+        header("Items");
+        toggle("Storage previews", () -> s.previews, () -> s.previews = !s.previews);
+        toggle("Item locking", () -> s.locking, () -> s.locking = !s.locking);
+        colorRow("Locked slot color", "lock");
+        colorRow("Protected item color", "protect");
+        toggle("Scrollable tooltips", () -> s.scrollTooltips, () -> s.scrollTooltips = !s.scrollTooltips);
+        header("Item search");
+        toggle("Enabled", () -> s.itemSearch, () -> s.itemSearch = !s.itemSearch);
+        button("Search your items", () -> "Open", () -> minecraft.gui.setScreen(new ItemSearchScreen("")));
+        colorRow("Found item color", "search");
+        button("Saved items", () -> "Forget all", () -> {
+            ItemSearch.forget();
+            StoragePreview.forget();
+        });
+        header("Inventory buttons");
+        toggle("Enabled", () -> s.buttons, () -> s.buttons = !s.buttons);
+        for (int i = 0; i < InventoryButtons.buttons.length; i++) {
+            int index = i;
+            button((i < 7 ? "Top " : "Bottom ") + (i % 7 + 1), () -> {
+                String command = InventoryButtons.buttons[index].command;
+                return command.isBlank() ? "empty" : command;
+            }, () -> minecraft.gui.setScreen(new ButtonEditScreen(index, this)));
+        }
+        header("Wardrobe, equipment and loadouts");
+        toggle("Number keys pick a set", () -> s.gearKeys, () -> s.gearKeys = !s.gearKeys);
+        toggle("Keys never take off what you're wearing", () -> s.gearKeepOn, () -> s.gearKeepOn = !s.gearKeepOn);
+        button("Change keys and open keys", () -> "Open", () -> minecraft.gui.setScreen(new HotkeysScreen(this)));
+        header("Mouse");
+        toggle("No cursor reset", () -> s.noCursorReset, () -> s.noCursorReset = !s.noCursorReset);
+        toggle("Hotbar scroll lock", () -> s.scrollLock, () -> s.scrollLock = !s.scrollLock);
+    }
+
+    private void chat(Settings s) {
+        header("Party chat commands");
+        toggle("Enabled", () -> s.party, () -> s.party = !s.party);
+        toggle("!warp", () -> s.partyWarp, () -> s.partyWarp = !s.partyWarp);
+        toggle("!allinv", () -> s.partyAllInvite, () -> s.partyAllInvite = !s.partyAllInvite);
+        toggle("!pt (transfer to sender)", () -> s.partyTransfer, () -> s.partyTransfer = !s.partyTransfer);
+        toggle("!coords", () -> s.partyCoords, () -> s.partyCoords = !s.partyCoords);
+        header("Turn sounds off");
+        for (Sounds.Group group : Sounds.GROUPS) {
+            toggle("Mute " + group.name().toLowerCase(), () -> s.mutedGroups.contains(group.name()),
+                    () -> Sounds.toggleGroup(group.name()));
+        }
+        header("Anything else");
+        button("Recently heard", () -> "Open list", () -> minecraft.gui.setScreen(new SoundsScreen(this)));
+    }
+
+    private void hudTab(Settings s) {
+        header("Layout");
+        button("Move HUD elements", () -> "Move", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
+        header("On-screen text");
+        toggle("Mining stats", () -> s.statsDisplay, () -> s.statsDisplay = !s.statsDisplay); swatch("stats");
+        toggle("Ping", () -> s.pingDisplay, () -> s.pingDisplay = !s.pingDisplay); swatch("ping");
+        toggle("TPS", () -> s.tpsDisplay, () -> s.tpsDisplay = !s.tpsDisplay); swatch("tps");
+        toggle("FPS", () -> s.fpsDisplay, () -> s.fpsDisplay = !s.fpsDisplay); swatch("fps");
+        header("Inventory HUD");
+        toggle("Show inventory on screen", () -> s.invHud, () -> s.invHud = !s.invHud); swatch("invhud");
+        toggle("Border", () -> s.invHudBorder, () -> s.invHudBorder = !s.invHudBorder); swatch("invhudBorder");
+        toggle("Include hotbar", () -> s.invHudHotbar, () -> s.invHudHotbar = !s.invHudHotbar);
+        button("Move or resize it", () -> "Open", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
+    }
+
+    private void media(Settings s) {
+        header("Spotify player");
+        toggle("Show Spotify player", () -> s.music, () -> s.music = !s.music); swatch("music");
+        slider("Spotify volume %", 0, 100, () -> Math.max(0, Music.state.volume), Music::setVolume);
+        button("Move or resize it", () -> "Open", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
+        header("Picture in picture");
+        button("Browse the web", () -> "Open", PictureInPicture::web);
+        button("Watch YouTube", () -> "Open", PictureInPicture::youtube);
+        button("Watch Netflix", () -> "Open", PictureInPicture::netflix);
+        button("Watch Crunchyroll", () -> "Open", PictureInPicture::crunchyroll);
+        button("Watch the link you copied", () -> "Open", PictureInPicture::copied);
+        button("Browse or type in it", () -> "Open", PictureInPicture::browseKey);
+        button("Sign in to sites (opens a window)", () -> "Open", PictureInPicture::signIn);
+        button("Close the video", () -> "Close", PictureInPicture::close);
+        button("Show in", () -> s.pipInGame ? "The game" : "A window", () -> {
+            PictureInPicture.close();
+            s.pipInGame = !s.pipInGame;
+        });
+        button("Size", () -> PictureInPicture.SIZES[Math.floorMod(s.pipSize, 3)], () -> {
+            s.pipSize = (s.pipSize + 1) % 3;
+            PictureInPicture.place();
+        });
+        button("Corner", () -> PictureInPicture.CORNERS[Math.floorMod(s.pipCorner, 4)], () -> {
+            s.pipCorner = (s.pipCorner + 1) % 4;
+            PictureInPicture.place();
+        });
+        button("Picture quality", () -> GameVideo.QUALITIES[GameVideo.quality()],
+                () -> s.pipQuality = (GameVideo.quality() + 1) % GameVideo.QUALITIES.length);
+        button("Frame rate", () -> s.pipSmooth ? "Smooth" : "Normal", () -> s.pipSmooth = !s.pipSmooth);
+        button("Browser", () -> PictureInPicture.BROWSERS[Math.floorMod(s.pipBrowser, 5)],
+                () -> s.pipBrowser = (s.pipBrowser + 1) % 5);
     }
 
     private void crosshairTab(Settings s) {
@@ -600,103 +732,6 @@ public class SettingsScreen extends Screen {
         toggle("In spectator mode", () -> s.crosshairSpectator, () -> s.crosshairSpectator = !s.crosshairSpectator);
         toggle("With HUD hidden (F1)", () -> s.crosshairHidden, () -> s.crosshairHidden = !s.crosshairHidden);
         toggle("Over menus and chat", () -> s.crosshairMenus, () -> s.crosshairMenus = !s.crosshairMenus);
-    }
-
-    private void inventory(Settings s) {
-        header("Items");
-        toggle("Storage previews", () -> s.previews, () -> s.previews = !s.previews);
-        toggle("Item locking", () -> s.locking, () -> s.locking = !s.locking);
-        colorRow("Locked slot color", "lock");
-        colorRow("Protected item color", "protect");
-        toggle("Scrollable tooltips", () -> s.scrollTooltips, () -> s.scrollTooltips = !s.scrollTooltips);
-        header("Wardrobe, equipment and loadouts");
-        toggle("Number keys pick a set", () -> s.gearKeys, () -> s.gearKeys = !s.gearKeys);
-        toggle("Keys never take off what you're wearing", () -> s.gearKeepOn, () -> s.gearKeepOn = !s.gearKeepOn);
-        button("Change keys and open keys", () -> "Open", () -> minecraft.gui.setScreen(new HotkeysScreen(this)));
-        header("Item search");
-        toggle("Enabled", () -> s.itemSearch, () -> s.itemSearch = !s.itemSearch);
-        button("Search your items", () -> "Open", () -> minecraft.gui.setScreen(new ItemSearchScreen("")));
-        colorRow("Found item color", "search");
-        button("Saved items", () -> "Forget all", () -> {
-            ItemSearch.forget();
-            StoragePreview.forget();
-        });
-        header("Mouse");
-        toggle("No cursor reset", () -> s.noCursorReset, () -> s.noCursorReset = !s.noCursorReset);
-        toggle("Hotbar scroll lock", () -> s.scrollLock, () -> s.scrollLock = !s.scrollLock);
-        header("Inventory buttons");
-        toggle("Enabled", () -> s.buttons, () -> s.buttons = !s.buttons);
-        for (int i = 0; i < InventoryButtons.buttons.length; i++) {
-            int index = i;
-            button((i < 7 ? "Top " : "Bottom ") + (i % 7 + 1), () -> {
-                String command = InventoryButtons.buttons[index].command;
-                return command.isBlank() ? "empty" : command;
-            }, () -> minecraft.gui.setScreen(new ButtonEditScreen(index, this)));
-        }
-    }
-
-    private void party(Settings s) {
-        header("Party chat commands");
-        toggle("Enabled", () -> s.party, () -> s.party = !s.party);
-        toggle("!warp", () -> s.partyWarp, () -> s.partyWarp = !s.partyWarp);
-        toggle("!allinv", () -> s.partyAllInvite, () -> s.partyAllInvite = !s.partyAllInvite);
-        toggle("!pt (transfer to sender)", () -> s.partyTransfer, () -> s.partyTransfer = !s.partyTransfer);
-        toggle("!coords", () -> s.partyCoords, () -> s.partyCoords = !s.partyCoords);
-    }
-
-    private void sounds(Settings s) {
-        header("Turn sounds off");
-        for (Sounds.Group group : Sounds.GROUPS) {
-            toggle("Mute " + group.name().toLowerCase(), () -> s.mutedGroups.contains(group.name()),
-                    () -> Sounds.toggleGroup(group.name()));
-        }
-        header("Anything else");
-        button("Recently heard", () -> "Open list", () -> minecraft.gui.setScreen(new SoundsScreen(this)));
-    }
-
-    private void hudTab(Settings s) {
-        header("Picture in picture");
-        button("Browse the web", () -> "Open", PictureInPicture::web);
-        button("Watch YouTube", () -> "Open", PictureInPicture::youtube);
-        button("Watch Netflix", () -> "Open", PictureInPicture::netflix);
-        button("Watch Crunchyroll", () -> "Open", PictureInPicture::crunchyroll);
-        button("Watch the link you copied", () -> "Open", PictureInPicture::copied);
-        button("Browse or type in it", () -> "Open", PictureInPicture::browseKey);
-        button("Sign in to sites (opens a window)", () -> "Open", PictureInPicture::signIn);
-        button("Close the video", () -> "Close", PictureInPicture::close);
-        button("Show in", () -> s.pipInGame ? "The game" : "A window", () -> {
-            PictureInPicture.close();
-            s.pipInGame = !s.pipInGame;
-        });
-        button("Size", () -> PictureInPicture.SIZES[Math.floorMod(s.pipSize, 3)], () -> {
-            s.pipSize = (s.pipSize + 1) % 3;
-            PictureInPicture.place();
-        });
-        button("Corner", () -> PictureInPicture.CORNERS[Math.floorMod(s.pipCorner, 4)], () -> {
-            s.pipCorner = (s.pipCorner + 1) % 4;
-            PictureInPicture.place();
-        });
-        button("Picture quality", () -> GameVideo.QUALITIES[GameVideo.quality()],
-                () -> s.pipQuality = (GameVideo.quality() + 1) % GameVideo.QUALITIES.length);
-        button("Frame rate", () -> s.pipSmooth ? "Smooth" : "Normal", () -> s.pipSmooth = !s.pipSmooth);
-        button("Browser", () -> PictureInPicture.BROWSERS[Math.floorMod(s.pipBrowser, 5)],
-                () -> s.pipBrowser = (s.pipBrowser + 1) % 5);
-        header("Inventory HUD");
-        toggle("Show inventory on screen", () -> s.invHud, () -> s.invHud = !s.invHud); swatch("invhud");
-        toggle("Border", () -> s.invHudBorder, () -> s.invHudBorder = !s.invHudBorder); swatch("invhudBorder");
-        toggle("Include hotbar", () -> s.invHudHotbar, () -> s.invHudHotbar = !s.invHudHotbar);
-        button("Move or resize it", () -> "Open", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
-        header("Spotify player");
-        toggle("Show Spotify player", () -> s.music, () -> s.music = !s.music); swatch("music");
-        slider("Spotify volume %", 0, 100, () -> Math.max(0, Music.state.volume), Music::setVolume);
-        button("Move or resize it", () -> "Open", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
-        header("On-screen text");
-        toggle("Mining stats", () -> s.statsDisplay, () -> s.statsDisplay = !s.statsDisplay); swatch("stats");
-        toggle("Ping", () -> s.pingDisplay, () -> s.pingDisplay = !s.pingDisplay); swatch("ping");
-        toggle("TPS", () -> s.tpsDisplay, () -> s.tpsDisplay = !s.tpsDisplay); swatch("tps");
-        toggle("FPS", () -> s.fpsDisplay, () -> s.fpsDisplay = !s.fpsDisplay); swatch("fps");
-        header("Layout");
-        button("Move HUD elements", () -> "Move", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
     }
 
     private void performance(Settings s) {

@@ -32,6 +32,9 @@ public class Powder {
     }
 
     private static final Track[] tracks = {new Track(), new Track(), new Track()};
+    // The HOTM menu lists what you're holding, even with the tab list widget off
+    private static final Pattern MENU_LINE = Pattern.compile("^\\s*(Mithril|Gemstone|Glacite) Powder: ([\\d,]+)\\s*$");
+    private static boolean unsaved;
     private static final Map<String, Integer> corpses = new LinkedHashMap<>();
     private static int ticks;
     private static int ignoreUntil;
@@ -76,6 +79,18 @@ public class Powder {
         return type == 0 ? s.goalMithril : type == 1 ? s.goalGemstone : s.goalGlacite;
     }
 
+    // Powder of this type you're holding, or null before the tab list has shown it
+    static Long total(int type) {
+        Long total = tracks[type].total;
+        return total != null ? total : Settings.get().powderHeld.get(TYPES[type]);
+    }
+
+    // How far along the goal you are: what you hold, plus what's already in your HOTM tree
+    static long toward(int type, long held) {
+        Settings s = Settings.get();
+        return s.goalCountsSpent ? held + HotmPowder.spentTotal(type, s.hotmLevels) : held;
+    }
+
     static void onChat(String text) {
         Matcher m = CORPSE.matcher(text);
         if (m.matches()) {
@@ -103,6 +118,23 @@ public class Powder {
             track.lastGain = ticks;
         }
         track.total = total;
+        remember(type, total);
+    }
+
+    private static void remember(int type, long total) {
+        Long before = Settings.get().powderHeld.put(TYPES[type], total);
+        if (before == null || before != total) unsaved = true;
+    }
+
+    // One lore line from an item in the HOTM menu
+    static void readMenu(String line) {
+        Matcher m = MENU_LINE.matcher(line);
+        if (!m.matches()) return;
+        int type = m.group(1).equals("Mithril") ? 0 : m.group(1).equals("Gemstone") ? 1 : 2;
+        long total = Long.parseLong(m.group(2).replace(",", ""));
+        // The tab list takes over again from here, without counting what was spent as made
+        tracks[type].total = total;
+        remember(type, total);
     }
 
     private static void tick(Minecraft client) {
@@ -111,6 +143,11 @@ public class Powder {
         if (client.level != level) {
             level = client.level;
             ignoreUntil = ticks + 100;
+        }
+        // Not on every change, powder moves all the time while mining
+        if (unsaved && ticks % 600 == 0) {
+            unsaved = false;
+            Settings.save();
         }
         if (client.player == null || client.getConnection() == null || ticks % 10 != 0) return;
         var screen = client.gui.screen();
@@ -146,16 +183,19 @@ public class Powder {
             if (!shown(type)) continue;
             Track track = tracks[type];
             long goal = goal(type);
-            boolean done = goal > 0 && track.total != null && track.total >= goal;
+            Long held = total(type);
+            long have = held == null ? 0 : toward(type, held);
+            boolean done = goal > 0 && held != null && have >= goal;
             int color = Colors.argb(done ? "powderDone" : "powder" + TYPES[type]);
 
             graphics.text(font, TYPES[type] + " powder: +" + String.format("%,d", track.gained), x, y, color, true);
             y += 10;
 
             String above = "";
-            if (s.powderNumbers && track.total != null) {
-                above = String.format("%,d", track.total);
-                if (goal > 0) above += String.format(" / %,d", goal);
+            if (s.powderNumbers && held != null) {
+                above = goal > 0 ? String.format("%,d / %,d", have, goal) : String.format("%,d", held);
+            } else if (goal > 0 && held == null) {
+                above = "Open /hotm to read your powder";
             }
             if (s.powderHourly) {
                 String rate = track.activeTicks < 1200 ? "--/h"
@@ -166,9 +206,9 @@ public class Powder {
                 graphics.text(font, above, x, y, color, true);
                 y += 10;
             }
-            if (s.powderBar && goal > 0 && track.total != null) {
+            if (s.powderBar && goal > 0 && held != null) {
                 graphics.fill(x, y, x + 122, y + 6, 0xC0000000);
-                int width = (int) (120 * Math.min(1.0, (double) track.total / goal));
+                int width = (int) (120 * Math.min(1.0, (double) have / goal));
                 graphics.fill(x + 1, y + 1, x + 1 + width, y + 5, color);
                 y += 9;
             }

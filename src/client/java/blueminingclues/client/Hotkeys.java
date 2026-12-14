@@ -86,6 +86,10 @@ public class Hotkeys {
         toggle("Crosshair: Over menus and chat", () -> s.crosshairMenus, () -> s.crosshairMenus = !s.crosshairMenus);
         toggle("Profit tracker", () -> s.profit, () -> s.profit = !s.profit);
         toggle("Profit tracker: separate gemstones", () -> s.profitSplit, () -> s.profitSplit = !s.profitSplit);
+        toggle("Item tracker", () -> s.itemTracker, () -> s.itemTracker = !s.itemTracker);
+        action("Reset item tracker", ItemTracker::reset);
+        toggle("Profit idle timer", () -> s.profitIdle, () -> s.profitIdle = !s.profitIdle);
+        action("Pause or resume profit timer", Profit::togglePause);
         action("Reset profit tracker", Profit::reset);
         toggle("Collection tracker", () -> s.collections, () -> s.collections = !s.collections);
         toggle("Collection progress bar", () -> s.collectionBar, () -> s.collectionBar = !s.collectionBar);
@@ -105,6 +109,10 @@ public class Hotkeys {
         toggle("Mining event display", () -> s.events, () -> s.events = !s.events);
         toggle("Mineshaft entrance", () -> s.mineshaftEntrance, () -> s.mineshaftEntrance = !s.mineshaftEntrance);
         toggle("Corpse spots", () -> s.mineshaftCorpses, () -> s.mineshaftCorpses = !s.mineshaftCorpses);
+        toggle("Mineshaft route", () -> s.mineshaftRoute, () -> s.mineshaftRoute = !s.mineshaftRoute);
+        toggle("Mineshaft announcer", () -> s.mineshaftAnnounce, () -> s.mineshaftAnnounce = !s.mineshaftAnnounce);
+        toggle("List mineshaft corpses", () -> s.mineshaftListCorpses,
+                () -> s.mineshaftListCorpses = !s.mineshaftListCorpses);
         toggle("Hollows waypoints", () -> s.hollowsWaypoints, () -> s.hollowsWaypoints = !s.hollowsWaypoints);
         toggle("Hollows structure scanner", () -> s.hollowsScanner, () -> s.hollowsScanner = !s.hollowsScanner);
         toggle("Hollows minimap", () -> s.minimap, () -> s.minimap = !s.minimap);

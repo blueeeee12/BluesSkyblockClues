@@ -70,8 +70,20 @@ public class Hotm {
             closedFor = 0;
             for (Slot slot : menu.getMenu().slots) {
                 if (slot.container instanceof Inventory || !slot.hasItem()) continue;
-                read(name(slot.getItem()), lore(slot.getItem()));
+                String name = name(slot.getItem());
+                List<String> lore = lore(slot.getItem());
+                read(name, lore);
+                // Perk items list costs, only this one lists what you hold
+                if (name.equals("Heart of the Mountain")) lore.forEach(Powder::readMenu);
             }
+            // The powder goal needs these after the menu is closed
+            Settings s = Settings.get();
+            boolean changed = false;
+            for (var entry : seen.entrySet()) {
+                Integer before = s.hotmLevels.put(entry.getKey(), entry.getValue().level);
+                if (before == null || before != entry.getValue().level) changed = true;
+            }
+            if (changed) Settings.save();
         });
 
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {

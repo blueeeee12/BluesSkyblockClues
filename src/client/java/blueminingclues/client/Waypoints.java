@@ -68,12 +68,31 @@ public class Waypoints {
                 ClientCommands.literal("wp")
                         .then(ClientCommands.literal("add").executes(c -> { add(); return 1; }))
                         .then(ClientCommands.literal("remove").executes(c -> { removeLast(); return 1; }))
+                        .then(ClientCommands.literal("skip").executes(c -> { MineRoute.skip(); return 1; }))
                         .then(ClientCommands.literal("restart").executes(c -> { restart(); return 1; }))
                         .then(ClientCommands.literal("clear").executes(c -> { clear(); return 1; }))));
     }
 
     private static boolean visible(Route route) {
-        return route.show && !route.points.isEmpty() && route.island.equals(Stats.area());
+        return route.show && !route.points.isEmpty() && route.island.equals(Stats.area()) && rightShaft(route);
+    }
+
+    private static final java.util.regex.Pattern SHAFT = java.util.regex.Pattern.compile(
+            "(?<![A-Z])([A-Z]{4}_[A-Z0-9]|CRYSTAL)(?![A-Z0-9])");
+
+    // A mineshaft route with a shaft code in its name, like TOPA_1, only shows in that kind of shaft
+    private static boolean rightShaft(Route route) {
+        if (!route.island.equals("Mineshaft")) return true;
+        var code = SHAFT.matcher(route.name);
+        if (!code.find()) return true;
+        String shaft = Mineshaft.shaft();
+        if (shaft == null) return false;
+        return code.group(1).equals("CRYSTAL") ? shaft.endsWith("_C") : shaft.equals(code.group(1));
+    }
+
+    // Whether one of your own routes is already showing in this mineshaft
+    static boolean hasShaftRoute() {
+        return routes.stream().anyMatch(route -> route.island.equals("Mineshaft") && visible(route));
     }
 
     private static void draw() {

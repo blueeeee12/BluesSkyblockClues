@@ -52,6 +52,7 @@ public class HudEditScreen extends Screen {
                     "  Fine Ruby Gemstone x40  900.0k", "Everything else: 350.0k", "  Enchanted Mithril x250  350.0k");
             case "music" -> List.of("");
             case "inventory" -> List.of("");
+            case "items" -> List.of("Items  +64  -2", "+64 Mithril", "-2 Torch");
             case "splits" -> List.of("Nucleus run 4:32.1", "  Jade  1:02.3 / 1:40.0  -3.2s", "  Amber  2:31.8 / -", "Best 6:10.4");
             default -> List.of("FPS: 144");
         };
@@ -158,20 +159,21 @@ public class HudEditScreen extends Screen {
     private void openSettings(String name) {
         Settings.save();
         minecraft.gui.setScreen(switch (name) {
-            case "stats", "ping", "tps", "fps" -> SettingsScreen.at(11, "On-screen text", this);
-            case "profit" -> SettingsScreen.at(1, "Profit tracker", this);
-            case "collections" -> SettingsScreen.at(1, "Collection tracker", this);
-            case "commissions" -> SettingsScreen.at(1, "Commissions", this);
-            case "king" -> SettingsScreen.at(1, "King Talisman", this);
-            case "powder" -> SettingsScreen.at(1, "Powder tracker", this);
-            case "chests" -> SettingsScreen.at(1, "Treasure chests", this);
-            case "events" -> SettingsScreen.at(1, "Mining events", this);
-            case "splits" -> SettingsScreen.at(1, "Nucleus run splits", this);
-            case "music" -> SettingsScreen.at(11, "Spotify player", this);
-            case "inventory" -> SettingsScreen.at(11, "Inventory HUD", this);
-            case "scatha" -> SettingsScreen.at(2, "Scatha tracker", this);
-            case "minimap" -> SettingsScreen.at(3, "Crystal Hollows", this);
-            default -> SettingsScreen.at(11, "On-screen text", this);
+            case "stats", "ping", "tps", "fps" -> SettingsScreen.at("HUD", "On-screen text", this);
+            case "profit" -> SettingsScreen.at("Trackers", "Profit tracker", this);
+            case "collections" -> SettingsScreen.at("Trackers", "Collection tracker", this);
+            case "commissions" -> SettingsScreen.at("Trackers", "Commissions", this);
+            case "king" -> SettingsScreen.at("Trackers", "King Talisman", this);
+            case "powder" -> SettingsScreen.at("Trackers", "Powder tracker", this);
+            case "chests" -> SettingsScreen.at("Locations", "Treasure chests", this);
+            case "events" -> SettingsScreen.at("Locations", "Mining events", this);
+            case "splits" -> SettingsScreen.at("Locations", "Nucleus run splits", this);
+            case "music" -> SettingsScreen.at("Media", "Spotify player", this);
+            case "inventory" -> SettingsScreen.at("HUD", "Inventory HUD", this);
+            case "items" -> SettingsScreen.at("Trackers", "Item tracker", this);
+            case "scatha" -> SettingsScreen.at("Scatha", "Scatha tracker", this);
+            case "minimap" -> SettingsScreen.at("Locations", "Crystal Hollows", this);
+            default -> SettingsScreen.at("HUD", "On-screen text", this);
         });
     }
 

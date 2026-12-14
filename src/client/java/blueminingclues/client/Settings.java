@@ -80,6 +80,13 @@ public class Settings {
     public int crosshairPixelSize = 2;
     public boolean profit = true;
     public boolean profitSplit;
+    public boolean itemTracker;
+    public int itemLines = 10;
+    public boolean itemMenus;
+    public boolean profitTimer = true;
+    public boolean profitIdle;
+    public int profitIdleMinutes = 5;
+    public int profitIdleEnd; // stop the timer, start over
     public int profitPrices; // instant sell, sell offer, NPC
     public int profitLines = 8;
     public boolean collections = true;
@@ -113,6 +120,22 @@ public class Settings {
     public boolean itemSearch = true;
     public boolean mineshaftEntrance = true;
     public boolean mineshaftCorpses = true;
+    public boolean mineshaftRoute = true;
+    public boolean mineshaftVeins = false;
+    // Perk levels last seen in the HOTM menu, for counting the powder you've spent
+    public java.util.Map<String, Integer> hotmLevels = new java.util.HashMap<>();
+    public boolean goalCountsSpent = false;
+    // The powder you were last seen holding, so a goal counts it before the game shows it again
+    public java.util.Map<String, Long> powderHeld = new java.util.HashMap<>();
+    public boolean hotmPowderTooltip = true;
+    public boolean priceTooltips = true;
+    public boolean priceNpc = true;
+    public boolean priceBazaar = true;
+    public boolean priceLowest = true;
+    public boolean priceAverage = true;
+    public boolean priceValue = true;
+    public boolean mineshaftAnnounce = false;
+    public boolean mineshaftListCorpses = false;
     public boolean hollowsWaypoints = true;
     public boolean minimap = true;
     public int mapSize = 150;

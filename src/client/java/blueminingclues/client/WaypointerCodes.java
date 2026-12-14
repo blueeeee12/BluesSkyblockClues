@@ -25,6 +25,12 @@ public class WaypointerCodes {
             Waypoints.Route route = new Waypoints.Route();
             route.name = group.name();
             route.island = island(group.zoneId(), area);
+            // Waypointer keeps one route per kind of mineshaft. The code in the name does that here
+            String shaft = Zone.mineshaftLayoutCode(group.zoneId());
+            if (shaft != null) {
+                route.island = "Mineshaft";
+                if (!route.name.contains(shaft)) route.name = shaft + " " + route.name;
+            }
             for (Waypoint w : group.waypoints()) route.points.add(new Waypoints.Point(w.x(), w.y(), w.z()));
             if (!route.points.isEmpty()) routes.add(route);
         }
@@ -33,6 +39,10 @@ public class WaypointerCodes {
 
     static String write(Waypoints.Route route) {
         Zone zone = Zone.resolveFromDisplayName(route.island);
+        if (route.island.equals("Mineshaft")) {
+            Zone shaft = Zone.tryResolveMineshaftTypeFromSidebarBlob(route.name);
+            if (shaft != null) zone = shaft;
+        }
         WaypointGroup group = WaypointGroup.create(route.name, zone == null ? "unknown" : zone.id());
         for (Waypoints.Point p : route.points) group.add(Waypoint.at(p.x(), p.y(), p.z()));
         return V11Codec.encodeBest(List.of(group), WaypointCodec.Options.FULL_FIDELITY, RouteLibraryMetadata.empty());

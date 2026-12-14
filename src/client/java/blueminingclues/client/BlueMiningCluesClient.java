@@ -57,6 +57,7 @@ public class BlueMiningCluesClient implements ClientModInitializer {
         Stats.init();
         LookOutline.init();
         Profit.init();
+        ItemTracker.init();
         Collections.init();
         Commissions.init();
         KingTracker.init();
@@ -64,6 +65,9 @@ public class BlueMiningCluesClient implements ClientModInitializer {
         Chests.init();
         Events.init();
         Mineshaft.init();
+        MineRoute.init();
+        HotmPowder.init();
+        Prices.init();
         BaseCamp.init();
         Hollows.init();
         Scanner.init();

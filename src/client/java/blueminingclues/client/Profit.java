@@ -36,6 +36,7 @@ import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.phys.HitResult;
 
 // Adds up what your mining and corpses are worth
 public class Profit {
@@ -62,6 +63,16 @@ public class Profit {
     private static boolean dirty;
     private static int ticks;
     private static int lastGain = Integer.MIN_VALUE / 2;
+    // Items only count while you're mining, so buying, trading and sack withdrawals don't look like profit
+    private static int lastMined = Integer.MIN_VALUE / 2;
+    private static final int MINING = 900; // sack messages cover the last 30 seconds
+    private static final double BAZAAR_TAX = 0.0125;
+    // Paused by hand: the timer stops and drops aren't counted, so the hourly rate stays true
+    private static boolean paused;
+    private static final int IDLE = 2400; // the timer stops by itself after two minutes without a drop
+    public static final String[] IDLE_ENDS = {"Stop the timer", "Start over"};
+    // The idle countdown only shows once you've gone longer than sack messages are apart
+    private static final int QUIET = 900;
 
     // Corpse loot also shows up in your sacks or inventory, so remember not to count it twice
     private static final Map<String, Long> fromCorpse = new HashMap<>();
@@ -268,12 +279,25 @@ public class Profit {
         }
     }
 
+    public static boolean paused() {
+        return paused;
+    }
+
+    public static void togglePause() {
+        paused = !paused;
+        lastGain = Integer.MIN_VALUE / 2;
+        lastMined = Integer.MIN_VALUE / 2;
+        // Picks up again on your next drop
+    }
+
     public static void reset() {
+        paused = false;
         data = new Saved();
         pending.clear();
         fromCorpse.clear();
         movedByMenu.clear();
         lastGain = Integer.MIN_VALUE / 2;
+        lastMined = Integer.MIN_VALUE / 2;
         dirty = true;
         save();
     }
@@ -302,7 +326,7 @@ public class Profit {
                 case "VANGUARD" -> "SKELETON_KEY";
                 default -> null;
             };
-            if (key != null && Settings.get().profit) {
+            if (key != null && Settings.get().profit && !paused) {
                 data().keys.merge(key, 1L, Long::sum);
                 dirty = true;
             }
@@ -350,15 +374,16 @@ public class Profit {
 
     private static void record(Map<String, Long> changes) {
         if (Settings.get().collections) Collections.gained(changes);
-        if (Settings.get().profit) changes.forEach((id, amount) -> {
+        if (Settings.get().profit && ticks - lastMined < MINING) changes.forEach((id, amount) -> {
             if (ITEMS.containsKey(id) && amount != 0) add(id, amount);
         });
     }
 
     private static void add(String id, long amount) {
+        if (paused) return;
         Map<String, Long> counts = data().counts;
         long total = counts.getOrDefault(id, 0L) + amount;
-        if (total > 0) counts.put(id, total);
+        if (total != 0) counts.put(id, total);
         else counts.remove(id);
         if (amount > 0) lastGain = ticks;
         dirty = true;
@@ -392,6 +417,10 @@ public class Profit {
     private static void tick(Minecraft client) {
         ticks++;
         if (ticks % 600 == 0) save();
+        if (Settings.get().profit && Settings.get().profitIdle && Settings.get().profitIdleEnd == 1
+                && !paused && hasGained() && ticks - lastGain >= idleLimit()) {
+            startOver(client);
+        }
         if (!active() || client.player == null || Stats.area().isEmpty()) {
             baseline = null;
             beforeMenu = null;
@@ -399,7 +428,15 @@ public class Profit {
             return;
         }
         if (Settings.get().profit) fetchPrices();
-        if (Settings.get().profit && ticks - lastGain < 2400) data().activeTicks++;
+        if (client.gui.screen() == null && client.options.keyAttack.isDown() && client.hitResult != null
+                && client.hitResult.getType() == HitResult.Type.BLOCK) {
+            lastMined = ticks;
+        }
+        // The clock starts when you start mining, so your first drops have time behind them
+        if (Settings.get().profit && !paused && clockRunning()) {
+            data().activeTicks++;
+            dirty = true;
+        }
         if (ticks > corpseExpires) fromCorpse.clear();
         if (ticks > movedExpires) movedByMenu.clear();
 
@@ -483,7 +520,7 @@ public class Profit {
     static double price(String id) {
         int mode = Math.floorMod(Settings.get().profitPrices, 3);
         double[] market = bazaar.get(id);
-        if (mode < 2 && market != null && market[mode] > 0) return market[mode];
+        if (mode < 2 && market != null && market[mode] > 0) return market[mode] * (1 - BAZAAR_TAX);
         return ITEMS.get(id).npc();
     }
 
@@ -493,7 +530,7 @@ public class Profit {
         return market != null && market[1] > 0 ? market[1] : ITEMS.get(id).npc();
     }
 
-    private static List<String> lines() {
+    static List<String> lines() {
         Settings s = Settings.get();
         List<Line> gems = new ArrayList<>();
         List<Line> others = new ArrayList<>();
@@ -510,8 +547,22 @@ public class Profit {
         List<String> lines = new ArrayList<>();
         String header = "Mining profit: " + money(total);
         long seconds = data().activeTicks / 20;
-        if (seconds >= 60) header += "  (" + money(total * 3600 / seconds) + "/h)";
+        if (s.profitTimer) {
+            // A few seconds of mining would give a wild rate, so wait for a minute
+            header += "  (" + (seconds >= 60 ? money(total * 3600 / seconds) : "--") + "/h)";
+        }
         lines.add(header);
+        if (s.profitTimer) {
+            String time = "Time: " + clock(seconds);
+            if (paused) time += "  (paused)";
+            else if (!clockRunning()) time += "  (waiting for you to mine)";
+            lines.add(time);
+        }
+        if (s.profitIdle && !paused && hasGained() && ticks - lastGain >= QUIET) {
+            long left = (idleLimit() - (ticks - lastGain) + 19) / 20;
+            if (left > 0) lines.add((s.profitIdleEnd == 1 ? "Starts over in: " : "Timer stops in: ") + clock(left));
+            else lines.add("No profit for " + idleMinutes() + " minutes, timer stopped");
+        }
         if (s.profitPrices != 2 && bazaar.isEmpty()) lines.add("Getting bazaar prices...");
 
         if (s.profitSplit) {
@@ -525,6 +576,46 @@ public class Profit {
             list(lines, all, "");
         }
         return lines;
+    }
+
+    private static boolean hasGained() {
+        return lastGain > Integer.MIN_VALUE / 2;
+    }
+
+    private static int idleMinutes() {
+        return Math.clamp(Settings.get().profitIdleMinutes, 5, 15);
+    }
+
+    private static int idleLimit() {
+        return idleMinutes() * 1200;
+    }
+
+    // With the idle timer on it decides when the clock stops, otherwise it's two minutes
+    private static boolean clockRunning() {
+        if (Settings.get().profitIdle && hasGained()) return ticks - lastGain < idleLimit();
+        return ticks - Math.max(lastGain, lastMined) < IDLE;
+    }
+
+    private static void startOver(Minecraft client) {
+        double total = 0;
+        for (var entry : data().counts.entrySet()) {
+            if (ITEMS.containsKey(entry.getKey())) total += entry.getValue() * price(entry.getKey());
+        }
+        for (var entry : data().keys.entrySet()) {
+            if (ITEMS.containsKey(entry.getKey())) total -= entry.getValue() * cost(entry.getKey());
+        }
+        // Say what it was, since it's about to be gone
+        if (client.player != null) {
+            client.player.sendSystemMessage(Component.literal("[blueminingclues] No profit for " + idleMinutes()
+                    + " minutes, so the profit tracker started over. It was " + money(total) + " over "
+                    + clock(data().activeTicks / 20) + "."));
+        }
+        reset();
+    }
+
+    static String clock(long seconds) {
+        if (seconds < 3600) return String.format("%d:%02d", seconds / 60, seconds % 60);
+        return String.format("%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
     }
 
     private static double total(List<Line> lines) {
