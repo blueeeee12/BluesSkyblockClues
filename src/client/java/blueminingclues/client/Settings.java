@@ -97,6 +97,7 @@ public class Settings {
     public boolean collectionHourly;
     public boolean commissions = true;
     public boolean commissionHelp = true;
+    public boolean hideEventCommissions;
     public int commissionFormat; // percent, count
     public boolean kingTracker = true;
     public boolean kingEverywhere;

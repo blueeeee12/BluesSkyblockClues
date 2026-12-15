@@ -187,7 +187,7 @@ public class Hotm {
 
     // What to do with a perk: 0 nothing, otherwise the color to shade it
     enum Advice {
-        MATCH(0x6033CC55), LEVEL_UP(0x90FFCC00), TOO_HIGH(0x90FF8800), TURN_ON(0x903399FF), TURN_OFF(0x90FF3333);
+        MATCH(0x6033CC55), TURN_ON(0x903399FF), TURN_OFF(0x90FF3333);
 
         final int color;
 
@@ -196,19 +196,16 @@ public class Hotm {
         }
     }
 
+    // Levels are shared by every setup, so a preset is only about what's switched on. Perks you haven't
+    // unlocked are left alone
     static Advice advice(Preset preset, String name, Perk now) {
+        if (now == null) return null;
         Perk want = preset.perks.get(name);
-        if (want == null) {
-            return preset.complete && now != null && now.on && !now.ability ? Advice.TURN_OFF : null;
-        }
-        int level = now == null ? 0 : now.level;
-        boolean on = now != null && now.on;
-        if (level < want.level) return Advice.LEVEL_UP;
-        if (want.on && !on) return Advice.TURN_ON;
+        if (want == null) return preset.complete && now.on && !now.ability ? Advice.TURN_OFF : null;
+        if (want.on && !now.on) return Advice.TURN_ON;
         // Picking another ability switches the old one off by itself
-        if (!want.on && on && !want.ability) return Advice.TURN_OFF;
-        if (level > want.level) return Advice.TOO_HIGH;
-        return Advice.MATCH;
+        if (!want.on && now.on && !want.ability) return Advice.TURN_OFF;
+        return want.on ? Advice.MATCH : null;
     }
 
     // Called for every slot as it's drawn
@@ -220,11 +217,6 @@ public class Hotm {
         Advice advice = advice(preset, name, parse(name, lore(slot.getItem())));
         if (advice == null) return;
         graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, advice.color);
-        if (advice == Advice.LEVEL_UP || advice == Advice.TOO_HIGH) {
-            var font = Minecraft.getInstance().font;
-            String level = String.valueOf(preset.perks.get(name).level);
-            graphics.text(font, level, slot.x + 16 - font.width(level), slot.y + 8, 0xFFFFFFFF, true);
-        }
     }
 
     private static void button(GuiGraphicsExtractor graphics, int x, int y, int w, String label, boolean active,
@@ -245,7 +237,7 @@ public class Hotm {
         int y = ScreenPos.get(menu, "topPos");
 
         // Backing so the HUD text behind doesn't run into the list
-        int height = 55 + Math.min(6, s.hotmSaved.size()) * 15 + (selected() == null ? 0 : 52);
+        int height = 55 + Math.min(6, s.hotmSaved.size()) * 15 + (selected() == null ? 0 : 32);
         graphics.fill(x - 2, y - 2, x + w + 2, y + height, 0xF4000000 | s.panelColor);
         button(graphics, x, y, w, "Save this setup", false, Hotm::save);
         graphics.text(font, tiers.size() >= TIERS ? "All tiers read" : "Tiers read: " + tiers.size() + "/" + TIERS,
@@ -262,8 +254,8 @@ public class Hotm {
                 () -> Minecraft.getInstance().gui.setScreen(new HotmScreen(null)));
         y += 17;
         if (selected() == null) return;
-        String[] legend = {"Green: matches", "Yellow: level up", "Orange: too high", "Blue: turn on", "Red: turn off"};
-        int[] colors = {0xFF55DD77, 0xFFFFCC00, 0xFFFF8800, 0xFF55AAFF, 0xFFFF5555};
+        String[] legend = {"Green: on, as saved", "Blue: turn on", "Red: turn off"};
+        int[] colors = {0xFF55DD77, 0xFF55AAFF, 0xFFFF5555};
         for (int i = 0; i < legend.length; i++) graphics.text(font, legend[i], x, y + i * 10, colors[i], true);
     }
 }

@@ -447,6 +447,8 @@ public class SettingsScreen extends Screen {
         header("Commissions");
         toggle("Commission display", () -> s.commissions, () -> s.commissions = !s.commissions); swatch("commissions");
         toggle("What to do", () -> s.commissionHelp, () -> s.commissionHelp = !s.commissionHelp);
+        toggle("Hide event commissions", () -> s.hideEventCommissions,
+                () -> s.hideEventCommissions = !s.hideEventCommissions);
         button("Progress as", () -> Commissions.FORMATS[Math.floorMod(s.commissionFormat, 2)],
                 () -> s.commissionFormat = (s.commissionFormat + 1) % 2);
         toggle("Completion bar", () -> s.commissionBar, () -> s.commissionBar = !s.commissionBar); swatch("commissionBar");

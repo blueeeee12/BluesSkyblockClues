@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -52,8 +54,7 @@ public class GameVideo {
     // YouTube's names for the same four
     private static final String[] STREAMS = {"medium", "large", "hd720", "hd1080"};
     // What the browser is set to now
-    private static int appliedQuality = -1;
-    private static boolean appliedSmooth;
+    private static int appliedWidth;
 
     // Makes the biggest video (or embedded player) cover the whole page. The top layer is
     // used so nothing on the site can clip it.
@@ -110,7 +111,15 @@ public class GameVideo {
             """;
 
     private static final Gson GSON = new Gson();
+    // Video frames are unpacked on these, below the game's own threads so they give way to it
+    private static final ExecutorService WORKERS = Executors.newCachedThreadPool(task -> {
+        Thread thread = new Thread(task, "blueminingclues-video-worker");
+        thread.setDaemon(true);
+        thread.setPriority(Thread.NORM_PRIORITY - 2);
+        return thread;
+    });
     private static final HttpClient HTTP = HttpClient.newBuilder().proxy(HttpClient.Builder.NO_PROXY)
+            .executor(WORKERS)
             .connectTimeout(Duration.ofSeconds(2)).build();
 
     private static volatile Connection page;
@@ -154,6 +163,12 @@ public class GameVideo {
     private static final Object LOCK = new Object();
     private static ByteBuffer pixels;
     private static int pixelsWide, pixelsHigh;
+    // Frames the browser is waiting to hear were shown. It sends no more until then
+    private static int unshown, unshownSession;
+    private static Connection unshownFrom;
+    private static long lastAsked;
+    // At most about 30 pictures a second are asked for, or 60 with smooth video on
+    private static final long NORMAL_GAP = 31_000_000, SMOOTH_GAP = 15_000_000;
     private static DynamicTexture texture;
     static int textureWide, textureHigh;
     // The width frames are being sent at, 0 while stopped
@@ -387,36 +402,70 @@ public class GameVideo {
     }
 
     private static void upload() {
+        askForNext();
+        ByteBuffer frame;
+        int wide, high;
         synchronized (LOCK) {
             if (pixels == null) return;
-            if (texture == null || textureWide != pixelsWide || textureHigh != pixelsHigh) {
-                textureWide = pixelsWide;
-                textureHigh = pixelsHigh;
-                // Registering over the old one closes it
-                texture = new DynamicTexture("blueminingclues video", textureWide, textureHigh, false);
-                Minecraft.getInstance().getTextureManager().register(TEXTURE, texture);
-            }
-            NativeImage image = texture.getPixels();
-            MemoryUtil.memCopy(MemoryUtil.memAddress(pixels), image.getPointer(), (long) textureWide * textureHigh * 4);
-            texture.upload();
-            STBImage.stbi_image_free(pixels);
+            frame = pixels;
             pixels = null;
+            wide = pixelsWide;
+            high = pixelsHigh;
         }
+        // Copied outside the lock, so the next frame can be unpacked meanwhile
+        if (texture == null || textureWide != wide || textureHigh != high) {
+            textureWide = wide;
+            textureHigh = high;
+            // Registering over the old one closes it
+            texture = new DynamicTexture("blueminingclues video", textureWide, textureHigh, false);
+            Minecraft.getInstance().getTextureManager().register(TEXTURE, texture);
+        }
+        NativeImage image = texture.getPixels();
+        MemoryUtil.memCopy(MemoryUtil.memAddress(frame), image.getPointer(), (long) wide * high * 4);
+        texture.upload();
+        STBImage.stbi_image_free(frame);
+    }
+
+    // The browser only sends more once it hears a picture arrived. Answering while the video is
+    // being drawn, and not too often, means it never makes them faster than they can be shown
+    private static void askForNext() {
+        long now = System.nanoTime();
+        Connection from;
+        int session;
+        synchronized (LOCK) {
+            if (unshown == 0 || now - lastAsked < (Settings.get().pipSmooth ? SMOOTH_GAP : NORMAL_GAP)) return;
+            unshown--;
+            from = unshownFrom;
+            session = unshownSession;
+        }
+        lastAsked = now;
+        ack(from, session);
+    }
+
+    private static void ack(Connection to, int session) {
+        to.send("Page.screencastFrameAck", object("sessionId", session));
     }
 
     static int quality() {
         return Math.clamp(Settings.get().pipQuality, 0, QUALITIES.length - 1);
     }
 
-    // The page keeps its layout and is rendered sharper or softer, so sites like YouTube
-    // also pick a video stream to match
-    private static void sizePage(Connection to, int quality) {
+    // The page keeps its layout and is only rendered as sharp as it's being shown
+    private static void sizePage(Connection to, int width) {
         JsonObject size = object("width", PAGE_WIDTH);
         size.addProperty("height", PAGE_HEIGHT);
-        size.addProperty("deviceScaleFactor", WIDTHS[quality] / (double) PAGE_WIDTH);
+        size.addProperty("deviceScaleFactor", width / (double) PAGE_WIDTH);
         size.addProperty("mobile", false);
         to.send("Emulation.setDeviceMetricsOverride", size);
-        appliedQuality = quality;
+        appliedWidth = width;
+    }
+
+    // The lowest quality that's still as wide as what's on screen, and never above your setting.
+    // Sites only send 60 pictures a second from 720p up, so smooth video doesn't go below that
+    private static int streamFor(int width, int quality) {
+        int level = Settings.get().pipSmooth ? Math.min(2, quality) : 0;
+        while (level < quality && WIDTHS[level] < width) level++;
+        return level;
     }
 
     // Asks for frames at the size they're drawn at, and for none while nothing shows them
@@ -439,12 +488,15 @@ public class GameVideo {
         if (mc.gui.screen() instanceof VideoScreen view) width = view.videoWidth();
         else if (!hidden && mc.player != null) width = corner(screenWidth, screenHeight)[2];
         int quality = quality();
-        boolean smooth = Settings.get().pipSmooth;
         width = width == 0 ? 0
                 : Math.clamp((int) Math.round(width * mc.getWindow().getGuiScale()), 160, WIDTHS[quality]) / 16 * 16;
-        boolean changed = quality != appliedQuality || smooth != appliedSmooth;
-        if (quality != appliedQuality) sizePage(now, quality);
-        appliedSmooth = smooth;
+        boolean changed = false;
+        // A small corner video doesn't need a page or a stream as sharp as full view does
+        int shownAt = width == 0 ? appliedWidth : Math.max(WIDTHS[0], width);
+        if (shownAt != appliedWidth) {
+            sizePage(now, shownAt);
+            changed = true;
+        }
         if (width != sending || changed) {
             if (sending != 0) now.send("Page.stopScreencast", new JsonObject());
             if (width != 0) {
@@ -452,7 +504,7 @@ public class GameVideo {
                 params.addProperty("quality", JPEG[quality]);
                 params.addProperty("maxWidth", width);
                 params.addProperty("maxHeight", width * PAGE_HEIGHT / PAGE_WIDTH);
-                params.addProperty("everyNthFrame", smooth ? 1 : 2);
+                params.addProperty("everyNthFrame", 1);
                 now.send("Page.startScreencast", params);
             }
             sending = width;
@@ -472,7 +524,7 @@ public class GameVideo {
                       window.bmcQuality = key;
                       player.setPlaybackQualityRange(want, want);
                     })()
-                    """.formatted(STREAMS[quality]), result -> {});
+                    """.formatted(STREAMS[streamFor(appliedWidth, quality)]), result -> {});
             script("location.href", result -> {
                 url = result;
                 // So it comes back here next time, even after restarting the game
@@ -491,8 +543,8 @@ public class GameVideo {
         }
     }
 
-    private static void frame(JsonObject params, Connection from) {
-        byte[] jpeg = Base64.getDecoder().decode(params.get("data").getAsString());
+    private static void frame(String encoded, int session, Connection from) {
+        byte[] jpeg = Base64.getDecoder().decode(encoded);
         ByteBuffer data = MemoryUtil.memAlloc(jpeg.length);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             data.put(jpeg).flip();
@@ -503,16 +555,22 @@ public class GameVideo {
             if (decoded != null) {
                 synchronized (LOCK) {
                     if (pixels != null) STBImage.stbi_image_free(pixels);
+                    if (unshownFrom != from || unshownSession != session) unshown = 0;
+                    unshown++;
+                    unshownSession = session;
+                    unshownFrom = from;
                     pixels = decoded;
                     pixelsWide = width.get(0);
                     pixelsHigh = height.get(0);
                 }
                 frames++;
+            } else {
+                // Nothing to show, so don't leave the browser waiting
+                ack(from, session);
             }
         } finally {
             MemoryUtil.memFree(data);
         }
-        from.send("Page.screencastFrameAck", object("sessionId", params.get("sessionId").getAsInt()));
     }
 
     // Brave, Chrome or Edge. Firefox can't send its picture this way.
@@ -607,7 +665,7 @@ public class GameVideo {
             now.send("Page.addScriptToEvaluateOnNewDocument", sameTab);
             // Nothing gets saved to the computer from in here
             browser.send("Browser.setDownloadBehavior", object("behavior", "deny"));
-            sizePage(now, quality());
+            sizePage(now, WIDTHS[quality()]);
             JsonObject focus = new JsonObject();
             focus.addProperty("enabled", true);
             now.send("Emulation.setFocusEmulationEnabled", focus);
@@ -714,10 +772,29 @@ public class GameVideo {
             socket.abort();
         }
 
+        // Pictures are most of what arrives and are large, so they're cut straight out of the
+        // message instead of building all of it into objects first
+        private boolean takeFrame() {
+            if (!partial.substring(0, Math.min(60, partial.length())).contains("\"Page.screencastFrame\"")) return false;
+            int start = partial.indexOf("\"data\":\"");
+            int end = start < 0 ? -1 : partial.indexOf("\"", start + 8);
+            int id = partial.lastIndexOf("\"sessionId\":");
+            if (end < 0 || id < 0) return false;
+            int from = id + 12, to = from;
+            while (to < partial.length() && Character.isDigit(partial.charAt(to))) to++;
+            try {
+                frame(partial.substring(start + 8, end), Integer.parseInt(partial.substring(from, to)), this);
+            } catch (RuntimeException e) {
+                System.out.println("[blueminingclues] video: " + e);
+            }
+            return true;
+        }
+
         @Override
         public CompletionStage<?> onText(WebSocket from, CharSequence data, boolean finished) {
             partial.append(data);
-            if (finished) {
+            if (finished && takeFrame()) partial.setLength(0);
+            else if (finished) {
                 String text = partial.toString();
                 partial.setLength(0);
                 try {
@@ -727,9 +804,7 @@ public class GameVideo {
                         if (reply != null) reply.accept(message);
                     } else if (message.has("method")) {
                         String method = message.get("method").getAsString();
-                        if (method.equals("Page.screencastFrame")) {
-                            frame(message.getAsJsonObject("params"), this);
-                        } else if (method.equals("Page.javascriptDialogOpening")) {
+                        if (method.equals("Page.javascriptDialogOpening")) {
                             // A popup would freeze a page nobody can see. Say no, but let you leave.
                             JsonObject answer = new JsonObject();
                             answer.addProperty("accept", message.getAsJsonObject("params").get("type")

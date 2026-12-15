@@ -24,6 +24,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -51,7 +52,8 @@ public class Profit {
 
     private static final Pattern CORPSE = Pattern.compile(" *(LAPIS|UMBER|TUNGSTEN|VANGUARD) CORPSE LOOT! *");
     private static final Pattern REWARD = Pattern.compile(" {4}(.*?) ?x?([\\d,]*) *");
-    private static final Pattern SACK_CHANGE = Pattern.compile("\\+([\\d,]+) (.+) \\(.+\\)");
+    private static final Pattern SACK_CHANGE = Pattern.compile("([+-])([\\d,]+) (.+) \\(.+\\)");
+    private static final Pattern SACK_WINDOW = Pattern.compile("\\(Last (\\d+)s\\.?\\)");
 
     private static Saved data;
     private static boolean dirty;
@@ -75,6 +77,8 @@ public class Profit {
     private static int corpseExpires;
     private static int movedExpires;
     private static int corpseUntil = -1;
+    // When you last had a menu open or took from your sacks by command
+    private static int lastMenu = Integer.MIN_VALUE / 2;
 
     private static Map<String, Long> baseline;
     private static Map<String, Long> beforeMenu;
@@ -212,7 +216,8 @@ public class Profit {
         // Taking things out of sacks isn't profit
         ClientSendMessageEvents.COMMAND.register(command -> {
             String name = command.split(" ")[0].toLowerCase();
-            if (name.equals("gfs") || name.equals("getfromsacks") || name.equals("pickupstash")) {
+            if (name.equals("gfs") || name.equals("getfromsacks") || name.equals("pickupstash") || name.equals("sellsacks")) {
+                lastMenu = ticks;
                 baseline = null;
                 settle = 40;
             }
@@ -301,9 +306,7 @@ public class Profit {
         String text = ChatFormatting.stripFormatting(message.getString());
 
         if (text.startsWith("[Sacks]")) {
-            Map<String, Long> gains = new HashMap<>();
-            readSacks(message, new HashSet<>(), gains);
-            record(gains);
+            record(sackChanges(message));
             return;
         }
 
@@ -337,23 +340,47 @@ public class Profit {
         corpseExpires = ticks + 900;
     }
 
-    // The list of items is in the text you see when hovering over the message
-    private static void readSacks(Component part, Set<String> seen, Map<String, Long> gains) {
+    // What a sack message says you gained, less what it says left your sacks
+    static Map<String, Long> sackChanges(Component message) {
+        Map<String, Long> added = new HashMap<>();
+        Map<String, Long> removed = new HashMap<>();
+        readSacks(message, new HashSet<>(), added, removed);
+
+        // The message covers the last so many seconds. If you had a menu open in that time, things may have
+        // left because you took, sold or used them, so only count what was compacted into something else
+        Matcher window = SACK_WINDOW.matcher(ChatFormatting.stripFormatting(message.getString()));
+        int seconds = window.find() ? Integer.parseInt(window.group(1)) : 30;
+        boolean menuUsed = ticks - lastMenu < (seconds + 5) * 20;
+
+        Map<String, Long> changes = new HashMap<>();
+        added.forEach((id, amount) -> {
+            amount -= use(fromCorpse, id, amount);
+            amount -= use(movedByMenu, id, amount);
+            if (amount > 0) changes.merge(id, amount, Long::sum);
+        });
+        removed.forEach((id, amount) -> {
+            if (menuUsed) amount = Math.min(amount, Collections.compacted(id, added));
+            if (amount > 0) changes.merge(id, -amount, Long::sum);
+        });
+        return changes;
+    }
+
+    // The lists of items are in the text you see when hovering over the message
+    private static void readSacks(Component part, Set<String> seen, Map<String, Long> added,
+            Map<String, Long> removed) {
         if (part.getStyle().getHoverEvent() instanceof HoverEvent.ShowText(Component hover)) {
             String text = ChatFormatting.stripFormatting(hover.getString());
-            if (text.startsWith("Added items") && seen.add(text)) {
+            if ((text.startsWith("Added items") || text.startsWith("Removed items")) && seen.add(text)) {
                 Matcher m = SACK_CHANGE.matcher(text);
                 while (m.find()) {
-                    String id = idForName(clean(m.group(2)));
+                    String id = idForName(clean(m.group(3)));
                     if (id == null) continue;
-                    long amount = Long.parseLong(m.group(1).replace(",", ""));
-                    amount -= use(fromCorpse, id, amount);
-                    amount -= use(movedByMenu, id, amount);
-                    if (amount > 0) gains.merge(id, amount, Long::sum);
+                    long amount = Long.parseLong(m.group(2).replace(",", ""));
+                    (m.group(1).equals("-") ? removed : added).merge(id, amount, Long::sum);
                 }
             }
         }
-        for (Component child : part.getSiblings()) readSacks(child, seen, gains);
+        for (Component child : part.getSiblings()) readSacks(child, seen, added, removed);
     }
 
     private static long use(Map<String, Long> map, String id, long amount) {
@@ -438,7 +465,8 @@ public class Profit {
             settle = 60;
         }
 
-        if (client.gui.screen() instanceof AbstractContainerScreen<?>) {
+        if (client.gui.screen() instanceof AbstractContainerScreen<?> menu) {
+            if (!(menu instanceof InventoryScreen)) lastMenu = ticks;
             if (beforeMenu == null) beforeMenu = baseline;
             baseline = null;
             settle = 10;

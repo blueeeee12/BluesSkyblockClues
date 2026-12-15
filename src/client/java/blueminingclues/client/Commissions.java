@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -34,6 +35,9 @@ public class Commissions {
     private static final Pattern NUMBER = Pattern.compile(
             "^(?:Mine|Slay|Kill|Collect|Damage|Punch|Open|Loot|Deposit|Discover|Obtain)\\D*?([\\d,]+)");
     private static final Map<String, Task> TASKS = new HashMap<>();
+    // The ones that can only be done while a mining event is on
+    static final Set<String> EVENT_ONLY = Set.of("Goblin Raid", "Goblin Raid Slayer", "Raffle", "Lucky Raffle",
+            "2x Mithril Powder Collector", "First Event");
     // Amounts read from the Commissions menu, which are right even when yours differ
     private static final Map<String, Integer> seen = new HashMap<>();
     private static final List<Active> active = new ArrayList<>();
@@ -106,10 +110,35 @@ public class Commissions {
 
     static Active parse(String line, String area) {
         Matcher m = LINE.matcher(line);
-        if (!m.matches() || task(m.group(1), area) == null) return null;
+        return m.matches() && task(m.group(1), area) != null ? active(m) : null;
+    }
+
+    private static Active active(Matcher m) {
         String progress = m.group(2);
         return new Active(m.group(1), progress.equals("DONE") ? 100
                 : Double.parseDouble(progress.substring(0, progress.length() - 1)));
+    }
+
+    // Everything under the tab list's Commissions heading, whether or not it's one we know.
+    // Ones we know are picked up anywhere, in case the heading changes
+    static List<Active> read(List<String> tab, String area) {
+        List<Active> found = new ArrayList<>();
+        boolean listed = false;
+        for (String line : tab) {
+            if (line.strip().equals("Commissions:")) {
+                listed = true;
+                continue;
+            }
+            Matcher m = LINE.matcher(line);
+            if (!m.matches()) {
+                listed = false;
+                continue;
+            }
+            if (!listed && task(m.group(1), area) == null) continue;
+            if (Settings.get().hideEventCommissions && EVENT_ONLY.contains(m.group(1))) continue;
+            found.add(active(m));
+        }
+        return found;
     }
 
     static List<String> lines(List<Active> list, String area) {
@@ -118,17 +147,16 @@ public class Commissions {
         lines.add("Commissions");
         for (Active commission : list) {
             Task task = task(commission.name(), area);
-            if (task == null) continue;
             String progress;
             if (commission.percent() >= 100) progress = "DONE, claim it";
-            else if (s.commissionFormat == 1) {
+            else if (s.commissionFormat == 1 && task != null) {
                 progress = String.format("%,d/%,d", Math.round(commission.percent() / 100 * task.total()), task.total());
             } else {
                 progress = (commission.percent() == Math.floor(commission.percent())
                         ? String.valueOf((int) commission.percent()) : String.valueOf(commission.percent())) + "%";
             }
             lines.add(commission.name() + ": " + progress);
-            if (s.commissionHelp && commission.percent() < 100) lines.add("  " + task.text());
+            if (s.commissionHelp && task != null && commission.percent() < 100) lines.add("  " + task.text());
         }
         return lines;
     }
@@ -201,11 +229,8 @@ public class Commissions {
 
         String area = Stats.area();
         active.clear();
-        for (String line : Cache.tab(client.getConnection())) {
-            Active commission = parse(line, area);
-            if (commission != null) active.add(commission);
-        }
-        // The tab list doesn't come in a set order, so keep ours steady
+        active.addAll(read(Cache.tab(client.getConnection()), area));
+        // Kept by name, so they don't move around as the game updates the list
         active.sort(Comparator.comparing(Active::name));
     }
 }

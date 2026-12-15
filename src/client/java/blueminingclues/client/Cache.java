@@ -3,6 +3,7 @@ package blueminingclues.client;
 import com.google.common.collect.MapMaker;
 import java.net.http.HttpClient;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -34,12 +36,19 @@ public class Cache {
     private static Object tabFrom;
     private static long tabAt;
 
+    private static final Comparator<PlayerInfo> TAB_ORDER = Comparator
+            .<PlayerInfo>comparingInt(entry -> -entry.getTabListOrder())
+            .thenComparing(entry -> entry.getTeam() == null ? "" : entry.getTeam().getName())
+            .thenComparing(entry -> entry.getProfile().name(), String::compareToIgnoreCase);
+
     // The tab list without colors, read at most once a tick
     static List<String> tab(ClientPacketListener connection) {
         long now = System.nanoTime();
         if (connection != tabFrom || now - tabAt > 40_000_000) {
             List<String> lines = new ArrayList<>();
-            for (var entry : connection.getListedOnlinePlayers()) {
+            // In the order the tab list shows them, so a section reads as one block
+            var shown = connection.getListedOnlinePlayers().stream().sorted(TAB_ORDER).toList();
+            for (var entry : shown) {
                 var name = entry.getTabListDisplayName();
                 if (name != null) lines.add(ChatFormatting.stripFormatting(name.getString()));
             }

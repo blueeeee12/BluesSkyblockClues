@@ -232,6 +232,20 @@ public class Collections {
         return entries.containsKey(id) ? new Units(id, 1) : null;
     }
 
+    // How many of an item would have gone into making the other items listed, of the same collection
+    static long compacted(String id, Map<String, Long> made) {
+        Units from = convert(id);
+        if (from == null) return 0;
+        long units = 0;
+        for (var entry : made.entrySet()) {
+            Units into = convert(entry.getKey());
+            if (into != null && into.collection().equals(from.collection()) && into.each() > from.each()) {
+                units += entry.getValue() * into.each();
+            }
+        }
+        return units / from.each();
+    }
+
     // Called with everything that changed at once, so compacting cancels itself out
     static void gained(Map<String, Long> items) {
         Map<String, Long> sums = new HashMap<>();

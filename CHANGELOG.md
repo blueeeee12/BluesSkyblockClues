@@ -15,9 +15,16 @@
 - Powder goals count the powder you are holding as soon as you join, and it can be read from the HOTM menu. Optionally counts powder spent in HOTM too
 - Waypointer mineshaft routes now load in the matching shaft type
 - Mineshaft announcer, and an option to list the shaft's corpses, in party chat when you're in a party
+- Commission display: option to hide event commissions (off by default)
+- Commission display: shows every commission in the tab list, including ones it has no tip for
 
 ### Performance
 - Less work every frame and tick, so the mod costs less FPS. Features work the same as before.
+- Picture in picture: lower video resolution in the small corner view and a cap on how many frames are sent, so it asks less of your PC
+
+### Fixed
+- Profit tracker: items leaving your sacks are now taken off, so compacting no longer counts the same items twice
+- Heart of the Mountain presets: only shows which perks to turn on or off, without asking you to unlock or level perks
 
 ## 1.0.4 (2026-12-13)
 
