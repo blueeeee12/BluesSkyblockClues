@@ -30,6 +30,7 @@ public class Hotkeys {
     public static void init() {
         Settings s = Settings.get();
         action("Open wardrobe", () -> command("wd"));
+        action("Open recipe menu", () -> { if (Settings.get().recipes) Minecraft.getInstance().gui.setScreen(new RecipeScreen()); });
         action("Add or remove mob under crosshair", MobGlow::addLookedAt);
         action("Open equipment", () -> command("eq"));
         action("Open loadouts", () -> command("loadout"));

@@ -17,8 +17,12 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 public class MobGlow {
     // The name part of "[Lv100] Golden Goblin 1.2M/1.2M❤", without the level or the health
     private static final Pattern NAME = Pattern.compile(
-            "^([A-Za-z][A-Za-z' \\-]*?)(?=\\s+[\\d.,]+[kKmMbB]?(?:/|$|\\u2764)|\\s*[\\u2764\\u2665]|$)");
+            "^([A-Za-z][A-Za-z' \\-]*?)(?=\\s+[\\d.,]+[kKmMbB]?(?:\\s|/|$|\\u2764)|\\s*[\\u2764\\u2665]|$)");
+    // The bosses of the four slayers, outlined in their own color when that option is on
+    private static final java.util.Set<String> SLAYER_BOSSES = java.util.Set.of("Revenant Horror", "Atoned Horror",
+            "Tarantula Broodfather", "Sven Packmaster", "Voidgloom Seraph");
     private static final List<Entity> found = new ArrayList<>();
+    private static final List<Entity> bosses = new ArrayList<>();
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -30,6 +34,10 @@ public class MobGlow {
             int color = Colors.argb("mobglow");
             for (Entity mob : found) {
                 if (!mob.isRemoved()) Draw.box(mob.getBoundingBox().inflate(0.05), color, true);
+            }
+            int bossColor = Colors.argb("slayerboss");
+            for (Entity boss : bosses) {
+                if (!boss.isRemoved()) Draw.box(boss.getBoundingBox().inflate(0.08), bossColor, true);
             }
         });
     }
@@ -51,13 +59,19 @@ public class MobGlow {
 
     private static void scan(Minecraft client) {
         found.clear();
+        bosses.clear();
         Settings s = Settings.get();
-        if (!s.mobGlow || s.mobGlowNames.isEmpty()) return;
+        boolean listed = s.mobGlow && !s.mobGlowNames.isEmpty();
+        if (!listed && !s.slayerOutline) return;
         for (Entity entity : client.level.entitiesForRendering()) {
             if (!(entity instanceof ArmorStand stand) || stand.getCustomName() == null) continue;
-            if (!wanted(stand.getCustomName().getString())) continue;
+            String shown = stand.getCustomName().getString();
+            boolean boss = s.slayerOutline && SLAYER_BOSSES.contains(baseName(shown));
+            if (!boss && !(listed && wanted(shown))) continue;
             Entity mob = mobUnder(client, stand);
-            if (mob != null && !found.contains(mob)) found.add(mob);
+            if (mob == null) continue;
+            List<Entity> into = boss ? bosses : found;
+            if (!into.contains(mob)) into.add(mob);
         }
     }
 

@@ -52,6 +52,8 @@ public class HudEditScreen extends Screen {
             case "pet" -> List.of("Pet: Golden Dragon");
             case "fetchur" -> List.of("Fetchur: 20x Mithril");
             case "skymall" -> List.of("Sky Mall: +50\u26CF Mining Fortune");
+            case "slayer" -> List.of("Slayer boss: 12.3s");
+            case "dungeonmap" -> List.of("Dungeon map (drag, resize)", "", "", "", "", "", "", "", "", "");
             case "pristine" -> List.of("Pristine: 12 procs, 340 gems", "  96 procs/hr", "  210 Flawed Sapphire Gemstone");
             case "bazaar" -> List.of("Bazaar orders (2)", "Buy 160x Mithril", "DONE Sell 64x Titanium  claim it");
             case "events" -> List.of("Mining events", "Dwarven: Raffle 2m", "Hollows: 2x Powder 11m");
@@ -180,6 +182,8 @@ public class HudEditScreen extends Screen {
             case "fetchur" -> SettingsScreen.at("Locations", "Fetchur and Puzzler", this);
             case "skymall" -> SettingsScreen.at("Locations", "Sky Mall", this);
             case "pristine" -> SettingsScreen.at("Locations", "Pristine tracker", this);
+            case "slayer" -> SettingsScreen.at("Locations", "Slayer", this);
+            case "dungeonmap" -> SettingsScreen.at("Locations", "Dungeon map", this);
             case "bazaar" -> SettingsScreen.at("Locations", "Bazaar orders", this);
             case "splits" -> SettingsScreen.at("Locations", "Nucleus run splits", this);
             case "music" -> SettingsScreen.at("Media", "Spotify player", this);

@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 // Positions and drawing for the movable on-screen text
 public class Hud {
-    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "drill", "mayor", "pet", "bazaar", "fetchur", "skymall", "pristine", "minimap", "scatha", "splits", "music", "inventory", "items");
+    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "drill", "mayor", "pet", "bazaar", "fetchur", "skymall", "pristine", "slayer", "dungeonmap", "minimap", "scatha", "splits", "music", "inventory", "items");
 
     public static int[] defaultPos(String name) {
         return switch (name) {
@@ -27,6 +27,8 @@ public class Hud {
             case "fetchur" -> new int[] {320, 150};
             case "skymall" -> new int[] {320, 170};
             case "pristine" -> new int[] {320, 190};
+            case "slayer" -> new int[] {320, 210};
+            case "dungeonmap" -> new int[] {5, 130};
             case "scatha" -> new int[] {110, 155};
             case "minimap" -> new int[] {320, 5};
             case "splits" -> new int[] {250, 140};
@@ -57,7 +59,7 @@ public class Hud {
     // The minimap has its own size setting, so it's the same number here and in the menu
     public static int percent(String name) {
         Settings s = Settings.get();
-        return name.equals("minimap") ? s.mapSize : s.hudScale.getOrDefault(name, 100);
+        return name.equals("minimap") ? s.mapSize : s.hudScale.getOrDefault(name, name.equals("dungeonmap") ? 75 : 100);
     }
 
     public static void setPercent(String name, int percent) {

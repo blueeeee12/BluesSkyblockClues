@@ -72,6 +72,8 @@ public class BlueMiningCluesClient implements ClientModInitializer {
         Dwarven.init();
         Pristine.init();
         MobGlow.init();
+        Slayer.init();
+        DungeonMap.init();
         Mineshaft.init();
         MineRoute.init();
         HotmPowder.init();

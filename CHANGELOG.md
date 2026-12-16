@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.6 (2026-12-15)
+
+### New
+- Slayer: times how long your boss takes to spawn and to kill, with your best and average, for all four slayers. Outlines the slayer bosses through walls
+- Dungeon map: draws Hypixel's own dungeon map where you want it on screen, and you can resize it
+- Recipe menu: look up how to make any SkyBlock item, and what an item is used in (recipes come from the NotEnoughUpdates repo, downloaded the first time you open it)
+
 ## 1.0.5 (2026-12-14)
 
 ### New

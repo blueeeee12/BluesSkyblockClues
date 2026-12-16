@@ -557,6 +557,17 @@ public class SettingsScreen extends Screen {
         info("On the list", () -> s.mobGlowNames.isEmpty() ? "Nothing yet" : String.join(", ", s.mobGlowNames));
         button("Last mob added", () -> "Remove", () -> { if (!s.mobGlowNames.isEmpty()) s.mobGlowNames.removeLast(); });
         button("Whole list", () -> "Clear", () -> s.mobGlowNames.clear());
+        header("Slayer");
+        toggle("Boss spawn and kill timer", () -> s.slayer, () -> s.slayer = !s.slayer); swatch("slayer");
+        toggle("Tell me my kill time in chat", () -> s.slayerChat, () -> s.slayerChat = !s.slayerChat);
+        toggle("Outline slayer bosses", () -> s.slayerOutline, () -> s.slayerOutline = !s.slayerOutline); swatch("slayerboss");
+        button("Kill times", () -> "Reset", Slayer::reset);
+        header("Dungeon map");
+        toggle("Show the dungeon map", () -> s.dungeonMap, () -> s.dungeonMap = !s.dungeonMap);
+        toggle("Dark background", () -> s.dungeonMapBackground, () -> s.dungeonMapBackground = !s.dungeonMapBackground);
+        header("Recipe menu");
+        toggle("Allow the recipe menu", () -> s.recipes, () -> s.recipes = !s.recipes);
+        button("Recipe menu", () -> "Open", () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new RecipeScreen()));
         header("Sky Mall");
         toggle("Show today's Sky Mall buff", () -> s.skyMall, () -> s.skyMall = !s.skyMall); swatch("skymall");
         header("Pristine tracker");

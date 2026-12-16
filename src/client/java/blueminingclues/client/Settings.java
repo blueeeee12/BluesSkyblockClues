@@ -138,6 +138,12 @@ public class Settings {
     public long skyMallAt;
     public boolean pristine = true;
     public boolean mobGlow = true;
+    public boolean slayer = true;
+    public boolean slayerChat = true;
+    public boolean slayerOutline = true;
+    public boolean dungeonMap = true;
+    public boolean dungeonMapBackground = true;
+    public boolean recipes = true;
     public java.util.List<String> mobGlowNames = new java.util.ArrayList<>();
     public int pristineProcs;
     public long pristineStart;
