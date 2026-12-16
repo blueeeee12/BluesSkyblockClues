@@ -83,7 +83,7 @@ public class RecipeScreen extends Screen {
         shownFrom = Recipes.items();
         var all = Recipes.items().values();
         // Mobs and NPCs are in the data too, but they aren't things you can make
-        results = all.stream().filter(i -> !i.id().endsWith("_NPC") && !(i.g().isEmpty() && i.x().stream().anyMatch(l -> l.startsWith("drops"))))
+        results = all.stream().filter(i -> !i.id().endsWith("_NPC") && !i.name().startsWith("[Lvl") && !(i.g().isEmpty() && i.x().stream().anyMatch(l -> l.startsWith("drops"))))
                 .filter(i -> query.isEmpty() || i.lower().contains(query))
                 .sorted(Comparator.<Recipes.Item, Boolean>comparing(i -> !i.name().toLowerCase().startsWith(query))
                         .thenComparing(i -> i.name().toLowerCase()))
@@ -108,13 +108,17 @@ public class RecipeScreen extends Screen {
         if (ingredient == null || ingredient.isEmpty()) return;
         String id = Recipes.ingredient(ingredient);
         int amount = Recipes.amount(ingredient);
-        Recipes.Item item = Recipes.items().get(id);
-        graphics.item(icon(item), x + 1, y + 1);
-        if (amount > 1) graphics.itemDecorations(font, icon(item), x + 1, y + 1, String.valueOf(amount));
+        Recipes.Item item = Recipes.lookup(id);
+        boolean coins = item == null && id.equals("SKYBLOCK_COIN");
+        ItemStack stack = coins ? new ItemStack(Items.GOLD_NUGGET) : icon(item);
+        graphics.item(stack, x + 1, y + 1);
+        if (amount > 1) graphics.itemDecorations(font, stack, x + 1, y + 1, Recipes.compact(amount));
+        boolean link = item != null && !item.id().equals(selected);
+        if (link) areas.add(new Area(x, y, SLOT - 2, SLOT - 2, () -> select(item.id())));
         if (Ui.over(mouseX, mouseY, x, y, SLOT - 2, SLOT - 2)) {
             graphics.outline(x, y, SLOT - 2, SLOT - 2, 0xFF000000 | Settings.get().accentColor);
-            hoverTip = (item == null ? id : item.name()) + (amount > 1 ? " x" + amount : "");
-            if (item != null) areas.add(new Area(x, y, SLOT - 2, SLOT - 2, () -> select(id)));
+            hoverTip = (coins ? "Coins" : item == null ? id : item.name()) + (amount > 1 ? " x" + String.format("%,d", amount) : "")
+                    + (link ? "  (click to open)" : "");
         }
     }
 
@@ -166,7 +170,7 @@ public class RecipeScreen extends Screen {
             });
             int cy = y + 74;
             if (!usedIn) {
-                if (picked.g().isEmpty() && picked.x().isEmpty()) {
+                if (picked.g().isEmpty() && picked.x().isEmpty() && picked.inputs().isEmpty()) {
                     graphics.text(font, "No recipe. It drops or is bought.", rx, cy, 0x99000000 | s.textColor, true);
                 }
                 if (!picked.g().isEmpty()) {
@@ -181,6 +185,20 @@ public class RecipeScreen extends Screen {
                     graphics.item(icon(picked), rx + 3 * SLOT + 25, cy + SLOT + 1);
                     if (picked.count() > 1) graphics.itemDecorations(font, icon(picked), rx + 3 * SLOT + 25, cy + SLOT + 1, String.valueOf(picked.count()));
                     cy += 3 * SLOT + 6;
+                }
+                if (!picked.inputs().isEmpty()) {
+                    var in = picked.inputs();
+                    int rowsUsed = (in.size() + 2) / 3;
+                    String took = Recipes.time(picked.d());
+                    graphics.text(font, "Forge" + (took.isEmpty() ? "" : "  takes " + took), rx, cy, text, true);
+                    cy += 12;
+                    for (int i = 0; i < in.size(); i++) slot(graphics, rx + i % 3 * SLOT, cy + i / 3 * SLOT, in.get(i));
+                    int mid = cy + (rowsUsed - 1) * SLOT / 2;
+                    graphics.text(font, "->", rx + 3 * SLOT + 6, mid + 6, text, true);
+                    Ui.card(graphics, rx + 3 * SLOT + 24, mid, SLOT - 2, SLOT - 2, true);
+                    graphics.item(icon(picked), rx + 3 * SLOT + 25, mid + 1);
+                    if (picked.count() > 1) graphics.itemDecorations(font, icon(picked), rx + 3 * SLOT + 25, mid + 1, String.valueOf(picked.count()));
+                    cy += rowsUsed * SLOT + 6;
                 }
                 for (String line : picked.x()) {
                     for (var wrapped : font.split(Component.literal(line), rw)) {

@@ -29,8 +29,10 @@ public class Recipes {
     private static final Gson GSON = new Gson();
 
     // g is the 3 by 3 grid, A1 to C3, each "ITEM_ID:amount". x holds any other kinds of recipe as plain text
-    public record Item(String id, String name, String icon, Map<String, String> g, List<String> x, int count) {
+    // f is the forge inputs ("ITEM_ID:amount", coins are SKYBLOCK_COIN) and d is how many seconds the forge takes
+    public record Item(String id, String name, String icon, Map<String, String> g, List<String> x, int count, List<String> f, int d) {
         String lower() { return (name + " " + id).toLowerCase(); }
+        List<String> inputs() { return f == null ? List.of() : f; }
     }
 
     private static volatile Map<String, Item> items = Map.of();
@@ -41,7 +43,7 @@ public class Recipes {
     static String status() { return status; }
 
     private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("blueminingclues").resolve("recipes.json");
+        return FabricLoader.getInstance().getConfigDir().resolve("blueminingclues").resolve("recipes-v2.json");
     }
 
     // Loads what's saved, and fetches fresh data if there is none or it's old
@@ -129,6 +131,8 @@ public class Recipes {
             }
         }
         List<String> extra = new ArrayList<>();
+        List<String> forge = new ArrayList<>();
+        int duration = 0;
         if (o.has("recipes") && o.get("recipes").isJsonArray()) {
             for (JsonElement r : (JsonArray) o.get("recipes")) {
                 if (!r.isJsonObject()) continue;
@@ -144,6 +148,16 @@ public class Recipes {
                     }
                     continue;
                 }
+                if (type.equals("forge") && forge.isEmpty() && recipe.has("inputs") && recipe.get("inputs").isJsonArray()) {
+                    for (JsonElement p : recipe.getAsJsonArray("inputs")) if (p.isJsonPrimitive()) forge.add(p.getAsString());
+                    try {
+                        if (recipe.has("duration") && recipe.get("duration").isJsonPrimitive()) duration = recipe.get("duration").getAsInt();
+                        if (grid.isEmpty() && recipe.has("count") && recipe.get("count").isJsonPrimitive()) count = recipe.get("count").getAsInt();
+                    } catch (RuntimeException e) {
+                        // Keep what we have
+                    }
+                    if (!forge.isEmpty()) continue;
+                }
                 StringBuilder line = new StringBuilder(type.isEmpty() ? "recipe" : type);
                 for (var entry : recipe.entrySet()) {
                     if (entry.getKey().equals("type")) continue;
@@ -158,7 +172,7 @@ public class Recipes {
                 extra.add(line.toString());
             }
         }
-        return new Item(id, name.isEmpty() ? id : name, text(o, "itemid"), grid, extra, count);
+        return new Item(id, name.isEmpty() ? id : name, text(o, "itemid"), grid, extra, count, forge, duration);
     }
 
     // The items that need this one to make them
@@ -167,11 +181,37 @@ public class Recipes {
         for (Item item : items.values()) {
             boolean uses = false;
             for (String slot : item.g().values()) if (ingredient(slot).equals(id)) uses = true;
+            for (String slot : item.inputs()) if (ingredient(slot).equals(id)) uses = true;
             for (String line : item.x()) if (line.contains(id + ":") || line.contains(id + ",") || line.endsWith(id)) uses = true;
             if (uses) out.add(item);
         }
         out.sort(java.util.Comparator.comparing(i -> i.name().toLowerCase()));
         return out;
+    }
+
+    // Ingredients with a damage value, like INK_SACK:3, are stored as INK_SACK-3
+    static Item lookup(String id) {
+        Item item = items.get(id);
+        return item != null || !id.contains(":") ? item : items.get(id.replace(':', '-'));
+    }
+
+    static String time(int seconds) {
+        if (seconds <= 0) return "";
+        if (seconds < 60) return seconds + "s";
+        if (seconds < 3600) return seconds / 60 + "m" + (seconds % 60 > 0 ? " " + seconds % 60 + "s" : "");
+        if (seconds < 86400) return seconds / 3600 + "h" + (seconds % 3600 >= 60 ? " " + seconds % 3600 / 60 + "m" : "");
+        return seconds / 86400 + "d" + (seconds % 86400 >= 3600 ? " " + seconds % 86400 / 3600 + "h" : "");
+    }
+
+    static String compact(int n) {
+        if (n >= 1_000_000) return trim(n / 1_000_000.0) + "M";
+        if (n >= 10_000) return trim(n / 1000.0) + "k";
+        return String.valueOf(n);
+    }
+
+    private static String trim(double v) {
+        String t = String.format(java.util.Locale.ROOT, "%.1f", v);
+        return t.endsWith(".0") ? t.substring(0, t.length() - 2) : t;
     }
 
     static String ingredient(String slot) {
