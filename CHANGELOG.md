@@ -25,6 +25,8 @@
 ### Fixed
 - Profit tracker: items leaving your sacks are now taken off, so compacting no longer counts the same items twice
 - Heart of the Mountain presets: only shows which perks to turn on or off, without asking you to unlock or level perks
+- Hide all particles: no longer crashes the game when a firework goes off
+- Item search: one item that can't be saved no longer stops the rest of your items from being saved
 
 ## 1.0.4 (2026-12-13)
 

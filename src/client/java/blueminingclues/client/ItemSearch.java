@@ -528,7 +528,16 @@ public class ItemSearch {
     private static void write() {
         if (Minecraft.getInstance().player == null) return;
         try {
-            NbtIo.write((CompoundTag) CODEC.encodeStart(ops(), saved).getOrThrow(), file());
+            // An item picked up under another server's data can't be written now, so it's left out
+            // rather than stopping everything else from being saved
+            var ops = ops();
+            Map<String, List<Stored>> writable = new LinkedHashMap<>();
+            for (var place : saved.entrySet()) {
+                List<Stored> good = place.getValue().stream()
+                        .filter(item -> STORED.encodeStart(ops, item).result().isPresent()).toList();
+                if (!good.isEmpty()) writable.put(place.getKey(), good);
+            }
+            NbtIo.write((CompoundTag) CODEC.encodeStart(ops, writable).getOrThrow(), file());
         } catch (Exception e) {
             System.out.println("[blueminingclues] Couldn't save items: " + e);
         }
