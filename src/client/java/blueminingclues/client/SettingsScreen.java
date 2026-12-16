@@ -534,6 +534,38 @@ public class SettingsScreen extends Screen {
         header("Mining events");
         toggle("Event display", () -> s.events, () -> s.events = !s.events); swatch("events");
         toggle("Show on every island", () -> s.eventsEverywhere, () -> s.eventsEverywhere = !s.eventsEverywhere);
+        header("Forge reminder");
+        toggle("Remind me when forging is done", () -> s.forgeReminder, () -> s.forgeReminder = !s.forgeReminder);
+        toggle("Big text on screen", () -> s.forgePopup, () -> s.forgePopup = !s.forgePopup);
+        toggle("Sound", () -> s.forgeSound, () -> s.forgeSound = !s.forgeSound);
+        info("Waiting on", () -> s.forgeEnds.isEmpty() ? "Nothing" : s.forgeEnds.size() + " item(s). Open the Forge after adding more");
+        header("Drill fuel");
+        toggle("Show drill fuel", () -> s.drillFuel, () -> s.drillFuel = !s.drillFuel); swatch("drill");
+        toggle("Warn when low", () -> s.drillFuelWarn, () -> s.drillFuelWarn = !s.drillFuelWarn);
+        slider("Warn below (%)", 1, 50, () -> s.drillWarnPercent, v -> s.drillWarnPercent = v);
+        header("Mayor");
+        toggle("Mayor and Mining Fiesta", () -> s.mayor, () -> s.mayor = !s.mayor); swatch("mayor");
+        header("Pet");
+        toggle("Show pet out", () -> s.pet, () -> s.pet = !s.pet); swatch("pet");
+        toggle("Remind me if I have none out", () -> s.petReminder, () -> s.petReminder = !s.petReminder);
+        header("Fetchur and Puzzler");
+        toggle("Fetchur: show what he wants", () -> s.fetchur, () -> s.fetchur = !s.fetchur); swatch("fetchur");
+        toggle("Puzzler: mark the block to mine", () -> s.puzzler, () -> s.puzzler = !s.puzzler);
+        header("Mob highlights");
+        toggle("Outline the mobs on my list", () -> s.mobGlow, () -> s.mobGlow = !s.mobGlow); swatch("mobglow");
+        info("Add a mob", () -> "Look at it and press the \"Add or remove mob under crosshair\" key (set it in Hotkeys)");
+        info("On the list", () -> s.mobGlowNames.isEmpty() ? "Nothing yet" : String.join(", ", s.mobGlowNames));
+        button("Last mob added", () -> "Remove", () -> { if (!s.mobGlowNames.isEmpty()) s.mobGlowNames.removeLast(); });
+        button("Whole list", () -> "Clear", () -> s.mobGlowNames.clear());
+        header("Sky Mall");
+        toggle("Show today's Sky Mall buff", () -> s.skyMall, () -> s.skyMall = !s.skyMall); swatch("skymall");
+        header("Pristine tracker");
+        toggle("Count pristine procs", () -> s.pristine, () -> s.pristine = !s.pristine); swatch("pristine");
+        button("Pristine count", () -> "Reset", Pristine::reset);
+        header("Bazaar orders");
+        toggle("Order list", () -> s.bazaar, () -> s.bazaar = !s.bazaar); swatch("bazaar");
+        toggle("Sound when one fills", () -> s.bazaarSound, () -> s.bazaarSound = !s.bazaarSound);
+        button("Order list", () -> "Clear", () -> s.bazaarOrders.clear());
     }
 
     private void routes(Settings s) {

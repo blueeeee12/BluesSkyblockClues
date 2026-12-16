@@ -61,6 +61,7 @@ public class Colors {
             case "chestNext" -> 0x55FF55;
             case "chest" -> 0xFFAA33;
             case "events" -> 0xC9A7FF;
+            case "mobglow" -> 0xFFD700;
             case "search" -> 0x55FFFF;
             case "scatha" -> 0xFF8855;
             case "entrance" -> 0xFFFF55;

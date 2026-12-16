@@ -64,6 +64,14 @@ public class BlueMiningCluesClient implements ClientModInitializer {
         Powder.init();
         Chests.init();
         Events.init();
+        Forge.init();
+        Drill.init();
+        MayorInfo.init();
+        PetInfo.init();
+        BazaarOrders.init();
+        Dwarven.init();
+        Pristine.init();
+        MobGlow.init();
         Mineshaft.init();
         MineRoute.init();
         HotmPowder.init();

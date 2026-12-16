@@ -3,6 +3,16 @@
 ## 1.0.5 (2026-12-14)
 
 ### New
+- Forge reminder: tells you when the items in your Forge are done (big text, chat and a sound, each optional). Open the Forge after putting something in so it can read the time
+- Drill fuel: shows the fuel left in the drill you're holding and warns you when it runs low (you pick how low)
+- Mayor: shows the current mayor, their perks, the minister, and whether the Mining Fiesta perk is on
+- Pet: shows which pet you have out and tells you if you start mining without one
+- Bazaar orders: keeps a list of your open Bazaar orders and tells you when one fills
+- Fetchur: shows what item (and how many) he wants as soon as he gives you the hint
+- Puzzler: marks the block to mine for the daily puzzle
+- Sky Mall: shows today's Sky Mall buff on screen
+- Mob highlights: look at a mob and press a key to add it to your list, and every mob with that name is outlined through walls
+- Pristine tracker: counts your pristine procs, the gems they gave and procs per hour
 - Automatic route through the possible corpse spots when you enter a Glacite Mineshaft
 - Mine-out route through the gemstone and ore veins in a mineshaft (off by default, ban risk), with /wp skip
 - Profit tracker: a timer next to the hourly rate, with pause and resume

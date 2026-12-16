@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 // Positions and drawing for the movable on-screen text
 public class Hud {
-    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "minimap", "scatha", "splits", "music", "inventory", "items");
+    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "drill", "mayor", "pet", "bazaar", "fetchur", "skymall", "pristine", "minimap", "scatha", "splits", "music", "inventory", "items");
 
     public static int[] defaultPos(String name) {
         return switch (name) {
@@ -20,6 +20,13 @@ public class Hud {
             case "powder" -> new int[] {110, 5};
             case "chests" -> new int[] {110, 130};
             case "events" -> new int[] {5, 200};
+            case "drill" -> new int[] {110, 60};
+            case "mayor" -> new int[] {320, 60};
+            case "pet" -> new int[] {320, 100};
+            case "bazaar" -> new int[] {320, 120};
+            case "fetchur" -> new int[] {320, 150};
+            case "skymall" -> new int[] {320, 170};
+            case "pristine" -> new int[] {320, 190};
             case "scatha" -> new int[] {110, 155};
             case "minimap" -> new int[] {320, 5};
             case "splits" -> new int[] {250, 140};

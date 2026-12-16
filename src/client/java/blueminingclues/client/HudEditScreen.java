@@ -47,6 +47,13 @@ public class HudEditScreen extends Screen {
             case "minimap" -> java.util.Collections.nCopies((Hollows.mapPixels() + 9) / 10, "");
             case "scatha" -> List.of("Scathas: 12  Stoneworms: 48", "Since last pet: 12  Pets: 0",
                     "Pet odds by now: 8.6%", "Next worm: 17s");
+            case "drill" -> List.of("Drill fuel: 1,840/3,000 (61%)");
+            case "mayor" -> List.of("Mayor: Cole", "  Prospection, Mining Fiesta", "Mining Fiesta perk is active");
+            case "pet" -> List.of("Pet: Golden Dragon");
+            case "fetchur" -> List.of("Fetchur: 20x Mithril");
+            case "skymall" -> List.of("Sky Mall: +50\u26CF Mining Fortune");
+            case "pristine" -> List.of("Pristine: 12 procs, 340 gems", "  96 procs/hr", "  210 Flawed Sapphire Gemstone");
+            case "bazaar" -> List.of("Bazaar orders (2)", "Buy 160x Mithril", "DONE Sell 64x Titanium  claim it");
             case "events" -> List.of("Mining events", "Dwarven: Raffle 2m", "Hollows: 2x Powder 11m");
             case "profit" -> List.of("Mining profit: 1.25M  (4.10M/h)", "Gemstones: 900.0k",
                     "  Fine Ruby Gemstone x40  900.0k", "Everything else: 350.0k", "  Enchanted Mithril x250  350.0k");
@@ -167,6 +174,13 @@ public class HudEditScreen extends Screen {
             case "powder" -> SettingsScreen.at("Trackers", "Powder tracker", this);
             case "chests" -> SettingsScreen.at("Locations", "Treasure chests", this);
             case "events" -> SettingsScreen.at("Locations", "Mining events", this);
+            case "drill" -> SettingsScreen.at("Locations", "Drill fuel", this);
+            case "mayor" -> SettingsScreen.at("Locations", "Mayor", this);
+            case "pet" -> SettingsScreen.at("Locations", "Pet", this);
+            case "fetchur" -> SettingsScreen.at("Locations", "Fetchur and Puzzler", this);
+            case "skymall" -> SettingsScreen.at("Locations", "Sky Mall", this);
+            case "pristine" -> SettingsScreen.at("Locations", "Pristine tracker", this);
+            case "bazaar" -> SettingsScreen.at("Locations", "Bazaar orders", this);
             case "splits" -> SettingsScreen.at("Locations", "Nucleus run splits", this);
             case "music" -> SettingsScreen.at("Media", "Spotify player", this);
             case "inventory" -> SettingsScreen.at("HUD", "Inventory HUD", this);

@@ -118,6 +118,34 @@ public class Settings {
     public boolean chestTracer;
     public boolean events = true;
     public boolean eventsEverywhere;
+    public boolean forgeReminder = true;
+    public boolean forgePopup = true;
+    public boolean forgeSound = true;
+    public boolean drillFuel = true;
+    public boolean drillFuelWarn = true;
+    public int drillWarnPercent = 10;
+    public boolean mayor = true;
+    public boolean pet = true;
+    public boolean petReminder = true;
+    // The pet you have out, from the last message about it
+    public String petOut = "";
+    public boolean bazaar = true;
+    public boolean bazaarSound = true;
+    public boolean fetchur = true;
+    public boolean puzzler = true;
+    public boolean skyMall = true;
+    public String skyMallBuff = "";
+    public long skyMallAt;
+    public boolean pristine = true;
+    public boolean mobGlow = true;
+    public java.util.List<String> mobGlowNames = new java.util.ArrayList<>();
+    public int pristineProcs;
+    public long pristineStart;
+    public java.util.Map<String, Integer> pristineGems = new java.util.TreeMap<>();
+    public java.util.List<String> bazaarOrders = new java.util.ArrayList<>();
+    // When each forge slot finishes (milliseconds since 1970) and what's in it, kept between sessions
+    public java.util.Map<String, Long> forgeEnds = new java.util.HashMap<>();
+    public java.util.Map<String, String> forgeNames = new java.util.HashMap<>();
     public boolean itemSearch = true;
     public boolean mineshaftEntrance = true;
     public boolean mineshaftCorpses = true;
