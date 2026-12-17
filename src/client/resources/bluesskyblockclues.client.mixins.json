@@ -1,0 +1,33 @@
+{
+	"required": true,
+	"package": "bluesskyblockclues.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ExampleClientMixin",
+		"TimeMixin",
+		"BreakParticleMixin",
+		"EntityFireMixin",
+		"EntityHideMixin",
+		"FireMixin",
+		"FogMixin",
+		"HandMixin",
+		"InventoryEffectsMixin",
+		"MouseMixin",
+		"NauseaMixin",
+		"ParticleMixin",
+		"StuckArrowMixin",
+		"SwingSpeedMixin",
+		"TooltipMixin",
+		"PlayerLookMixin",
+		"HiddenCrosshairMixin",
+		"SlotOverlayMixin",
+		"SoundMuteMixin",
+		"CompassMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

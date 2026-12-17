@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.7 (2026-12-16)
+
+- Mining text (stats, profit, item, powder and collection trackers, commissions, drill fuel, pristine, Sky Mall, Fetchur) has an "Only on mining islands" switch, on by default.
+- The mod is now called BluesSkyblockClues, and its GitHub page moved to github.com/blueeeee12/BluesSkyblockClues. Settings, routes and saved data carry over by themselves. If you had blueminingclues, download this version once by hand (your old copy can't update itself to the new name); the old file is removed the next time you close the game. `/bsc` opens the menu.
+
+- Slayer helpers: big on-screen warnings for the Revenant Horror explosion, Tarantula egg sacs (with hit counts), Voidgloom beacon (highlight and optional line to it) and flying skulls, Blaze fire pillars, plus a Blaze dagger helper that shows the shield, which dagger to use and whether your dagger is in the right mode.
+- Dungeons: wither and blood doors are outlined through walls. "Save nearby names to a file" writes what is around you to a file for fixing detection.
+- Secret routes: the mod reads the blocks in the middle of the dungeon room to work out which room you are in and which way it is turned, then draws the Secret Routes route (path, etherwarps, blocks to mine or click, and the next secret). It moves on when you collect the secret, or with the Next / Previous secret keys. "Show all secrets" marks every secret in the room as well. Routes and room data are downloaded from the Secret Routes mod.
+- Secret routes now show one route at a time and hide it once the room's secrets are all found. "Show all secrets" uses the full secret list (from Dungeon Rooms Mod, via Secret Routes), so it includes levers, items, bats and wither essence, each in its own color and without numbers.
+- Dungeon map: players are arrows that point where they're looking, and secrets in the rooms you've been in show as colored dots (chests and levers separately).
+- Mob highlights outline starred dungeon mobs by default.
+- Puzzle solvers (Dungeons tab): Water Board, Boulder, Ice Fill, Ice Path (silverfish), Creeper Beams, Higher or Lower, Three Weirdos, Quiz, Teleport Maze and Tic Tac Toe. They use the room detection from secret routes.
+- Floor 7 terminal helper: colours what to click in each terminal (panes, numbers, colours, starts with, select all, melody). It never clicks for you.
+- Blood room Watcher move timer, Mimic killed alert (and optional party message), and trapped chest outlines on floors 6 and 7.
+- The sidebar sections (Combat, Mining, General, Looks) open and close like drop-downs to show or hide their tabs.
+- The menu is grouped into Combat, Mining, General and Looks, with new Slayers, Dungeons and Utilities tabs.
+- Hotkeys now live next to each feature: right-click a setting to set its key, middle-click to turn that key on or off. The separate hotkey screen is gone.
+
 ## 1.0.6 (2026-12-15)
 
 ### New

@@ -1,32 +1,32 @@
 {
 	"schemaVersion": 1,
-	"id": "blueminingclues",
+	"id": "bluesskyblockclues",
 	"version": "${version}",
-	"name": "blueminingclues",
-	"description": "A Hypixel SkyBlock mod mainly about mining, with some quality-of-life features.",
+	"name": "BluesSkyblockClues",
+	"description": "A Hypixel SkyBlock mod for mining, slayers and dungeons, with lots of quality-of-life features.",
 	"authors": [
 		"blueypatooty"
 	],
 	"contact": {
-		"homepage": "https://github.com/blueeeee12/bluesminingclues",
-		"sources": "https://github.com/blueeeee12/bluesminingclues",
-		"issues": "https://github.com/blueeeee12/bluesminingclues/issues"
+		"homepage": "https://github.com/blueeeee12/BluesSkyblockClues",
+		"sources": "https://github.com/blueeeee12/BluesSkyblockClues",
+		"issues": "https://github.com/blueeeee12/BluesSkyblockClues/issues"
 	},
 	"license": "GPL-3.0-only",
-	"icon": "assets/blueminingclues/icon.png",
+	"icon": "assets/bluesskyblockclues/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"blueminingclues.BlueMiningClues"
+			"bluesskyblockclues.BluesSkyblockClues"
 		],
 		"client": [
-			"blueminingclues.client.BlueMiningCluesClient"
+			"bluesskyblockclues.client.BluesSkyblockCluesClient"
 		]
 	},
 	"mixins": [
-		"blueminingclues.mixins.json",
+		"bluesskyblockclues.mixins.json",
 		{
-			"config": "blueminingclues.client.mixins.json",
+			"config": "bluesskyblockclues.client.mixins.json",
 			"environment": "client"
 		}
 	],

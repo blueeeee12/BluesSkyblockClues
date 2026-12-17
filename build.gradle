@@ -15,7 +15,7 @@ loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"blueminingclues" {
+		"bluesskyblockclues" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
@@ -60,7 +60,7 @@ jar {
 
 	// Lets the updater tell a patched release apart from the copy someone already has
 	manifest {
-		attributes "Blueminingclues-Built": java.time.Instant.now().toString()
+		attributes "Bluesskyblockclues-Built": java.time.Instant.now().toString()
 	}
 
 	from("LICENSE") {
