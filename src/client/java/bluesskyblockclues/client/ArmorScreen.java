@@ -17,8 +17,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-// Try on any SkyBlock armor, skin, armor material, trim, dye and glint on a copy of yourself, rename your held item,
-// and wear it all on your own character. Only your screen shows any of it
+// Give the armor you're wearing and the item you're holding a custom look: another item's look, an armor type, trim,
+// dye, glint and a styled name. Each look belongs to that one item, so every set keeps its own look and swapping
+// sets (in the wardrobe, say) swaps the look. Only your screen shows any of it
 public class ArmorScreen extends Screen {
     private record Area(int x, int y, int w, int h, Runnable left, Runnable right) {}
 
@@ -33,9 +34,11 @@ public class ArmorScreen extends Screen {
     private EditBox search;
     private EditBox hex;
     private EditBox name;
+    private static final String SYMBOLS = "\u2605\u272A\u269A\u2764\u2726\u2694\u2620\u273F\u2666\u27A4\u272F\u26A1\u2742\u2727\u2618\u2600\u263D\u2744\u266B\u2726\u25C6\u2B50\u2716\u2713\u2622\u2721";
     private RemotePlayer model;
     private int picking = -1;
     private int coloring = -1;
+    private int renaming = -1;
     // The color being picked, as hue, saturation, brightness
     private float hue;
     private float sat = 1;
@@ -89,7 +92,8 @@ public class ArmorScreen extends Screen {
         hex.setBordered(false);
         hex.setMaxLength(7);
         hex.setHint(Component.literal("#hex"));
-        hex.setValue(coloring >= 0 && s.outfitDyes[coloring] != null ? String.format("#%06X", s.outfitDyes[coloring]) : "");
+        Settings.Look editing = coloring >= 0 ? Outfit.peek(coloring) : null;
+        hex.setValue(editing != null && editing.dye != null ? String.format("#%06X", editing.dye) : "");
         hex.setResponder(text -> {
             Integer rgb = parse(text);
             if (rgb != null && coloring >= 0) {
@@ -100,17 +104,19 @@ public class ArmorScreen extends Screen {
         hex.visible = coloring >= 0;
         addRenderableWidget(hex);
 
-        name = new EditBox(font, rx + 7, top() + 32 + 4 * ROW + 22, listW() - 146, 12, Component.literal("Name"));
+        name = new EditBox(font, rx + 7, top() + 51, listW() - 14, 12, Component.literal("Name"));
         name.setBordered(false);
-        name.setMaxLength(60);
-        name.setHint(Component.literal("Rename your held item (&6 colors)"));
-        name.setValue(s.heldName);
+        name.setMaxLength(160);
+        name.setHint(Component.literal("Type a name, like &6&lMy Sword"));
+        Settings.Look named = renaming >= 0 ? Outfit.peek(renaming) : null;
+        name.setValue(named == null || named.name == null ? "" : named.name);
         name.setResponder(text -> {
-            Settings.get().heldName = text;
+            if (renaming < 0) return;
+            Outfit.edit(renaming).name = text;
             Outfit.changed();
             dress();
         });
-        name.visible = picking < 0 && coloring < 0;
+        name.visible = renaming >= 0;
         addRenderableWidget(name);
         dress();
     }
@@ -136,20 +142,16 @@ public class ArmorScreen extends Screen {
 
     private void dye(Integer rgb, boolean updateBox) {
         if (coloring < 0) return;
-        Settings.get().outfitDyes[coloring] = rgb;
+        Outfit.edit(coloring).dye = rgb;
         Outfit.changed();
         dress();
         if (updateBox && rgb != null) hex.setValue(String.format("#%06X", rgb));
     }
 
-    // The copy of you in the preview wears the outfit, and whatever you're holding with your changes
+    // The copy of you in the preview wears what you're wearing now, with each item's look
     private void dress() {
         if (model == null) return;
-        for (int i = 0; i < 4; i++) model.setItemSlot(Outfit.SLOTS[i], Outfit.stack(i));
-        ItemStack hand = minecraft.player == null ? ItemStack.EMPTY : minecraft.player.getMainHandItem();
-        ItemStack held = Outfit.heldChanged() ? Outfit.held(hand) : hand;
-        if (held.isEmpty() && Settings.get().outfitItems[4] != null) held = Outfit.stack(4);
-        model.setItemSlot(EquipmentSlot.MAINHAND, held);
+        for (int i = 0; i < 5; i++) model.setItemSlot(Outfit.SLOTS[i], Outfit.shown(Outfit.worn(i), i));
     }
 
     private List<Recipes.Item> choices() {
@@ -181,14 +183,20 @@ public class ArmorScreen extends Screen {
     }
 
     private void mode(int newPicking, int newColoring) {
+        mode(newPicking, newColoring, -1);
+    }
+
+    private void mode(int newPicking, int newColoring, int newRenaming) {
         picking = newPicking;
         coloring = newColoring;
+        renaming = newRenaming;
         scroll = 0;
         if (coloring >= 0) {
-            Integer rgb = Settings.get().outfitDyes[coloring];
-            setHsv(rgb == null ? 0xA06540 : rgb);
+            Settings.Look look = Outfit.peek(coloring);
+            setHsv(look == null || look.dye == null ? 0xA06540 : look.dye);
         }
         rebuildWidgets();
+        if (renaming >= 0) setFocused(name);
     }
 
     private static String cycle(List<String> list, String current, int by) {
@@ -219,7 +227,7 @@ public class ArmorScreen extends Screen {
             g.centeredText(font, "Join a world", x + 62, y + h / 2, 0xFFAAAAAA);
         }
         Settings s = Settings.get();
-        button(g, x + 8, y + h - 28, 108, 16, s.wearOutfit ? "Wearing it: ON" : "Wear it on me: OFF",
+        button(g, x + 8, y + h - 28, 108, 16, s.wearOutfit ? "Showing looks: ON" : "Show looks: OFF",
                 s.wearOutfit ? Ui.ON : Ui.PLAIN, () -> {
                     s.wearOutfit = !s.wearOutfit;
                     Outfit.changed();
@@ -227,80 +235,145 @@ public class ArmorScreen extends Screen {
 
         if (picking >= 0) drawPicker(g, x, y, w, h);
         else if (coloring >= 0) drawColor(g, x, y);
+        else if (renaming >= 0) drawName(g, x, y);
         else drawSlots(g, x, y, h);
         super.extractRenderState(g, mouseX, mouseY, delta);
         if (tip != null) g.setComponentTooltipForNextFrame(font, tip, mouseX, mouseY);
     }
 
     private void drawSlots(GuiGraphicsExtractor g, int x, int y, int h) {
-        Settings s = Settings.get();
         int rx = listX();
         int rw = listW();
         for (int i = 0; i < 5; i++) {
             int slot = i;
             int ry = y + 32 + i * ROW;
             Ui.card(g, rx, ry, rw, ROW - 3, false);
-            ItemStack stack = i < 4 ? Outfit.stack(i) : Outfit.stack(4);
-            if (!stack.isEmpty()) g.item(stack, rx + 4, ry + 4);
-            g.text(font, NAMES[i], rx + 24, ry + 3, 0xFF8A8A8A, false);
-            Recipes.Item item = s.outfitItems[i] == null ? null : Recipes.lookup(s.outfitItems[i]);
-            String label = i < 4 && Outfit.vanilla(s.outfitMaterials[i], i) != null
-                    ? Outfit.MATERIALS[s.outfitMaterials[i]] + " armor" : item == null ? (i == 4 ? "What you're holding" : "Nothing") : item.name();
-            g.text(font, font.plainSubstrByWidth(label, rw - 70), rx + 24, ry + 12, 0xFFFFFFFF, true);
+            ItemStack real = Outfit.worn(i);
+            ItemStack shown = Outfit.shown(real, i);
+            if (!shown.isEmpty()) g.item(shown, rx + 4, ry + 4);
+            Settings.Look look = Outfit.peek(i);
+            String status = real.isEmpty() ? "empty slot" : Outfit.linked(i) ? "look saved to this item" : "look for this slot";
+            g.text(font, NAMES[i] + ": " + status, rx + 24, ry + 3, 0xFF8A8A8A, false);
+            Component label = shown.isEmpty() ? Component.literal("Nothing") : shown.getHoverName();
+            var labelLines = font.split(label, rw - 70);
+            if (!labelLines.isEmpty()) g.text(font, labelLines.get(0), rx + 24, ry + 12, 0xFFFFFFFF, true);
             button(g, rx + rw - 38, ry + 4, 16, 13, "+", Ui.PLAIN, () -> mode(slot, -1), null);
+            if (Ui.over(mouseX, mouseY, rx + rw - 38, ry + 4, 16, 13)) tip = List.of(Component.literal("Use another item's look"));
             button(g, rx + rw - 19, ry + 4, 15, 13, "x", Ui.DANGER, () -> {
-                s.outfitItems[slot] = null;
-                s.outfitDyes[slot] = null;
-                s.outfitGlint[slot] = 0;
-                s.outfitMaterials[slot] = 0;
-                s.outfitTrims[slot] = null;
-                s.outfitTrimColors[slot] = null;
-                if (slot == 4) {
-                    s.heldName = "";
-                    name.setValue("");
-                }
-                Outfit.changed();
+                Outfit.clear(slot);
                 dress();
             }, null);
+            if (Ui.over(mouseX, mouseY, rx + rw - 19, ry + 4, 15, 13)) tip = List.of(Component.literal("Remove this look"));
 
             int by = ry + 21;
             int bx = rx + 4;
+            int material = look == null ? 0 : look.material;
             if (i < 4) {
-                bx = cycler(g, bx, by, 66, Outfit.MATERIALS[s.outfitMaterials[i]], by2 -> {
-                    s.outfitMaterials[slot] = Math.floorMod(s.outfitMaterials[slot] + by2, Outfit.MATERIALS.length);
+                bx = cycler(g, bx, by, 62, Outfit.MATERIALS[material], step -> {
+                    Settings.Look l = Outfit.edit(slot);
+                    l.material = Math.floorMod(l.material + step, Outfit.MATERIALS.length);
                     Outfit.changed();
                     dress();
                 }, "Armor type: turns it into this kind of armor");
-                bx = cycler(g, bx, by, 58, "Trim: " + Outfit.nameOf(s.outfitTrims[i]), by2 -> {
-                    s.outfitTrims[slot] = cycle(patterns, s.outfitTrims[slot], by2);
-                    if (s.outfitTrimColors[slot] == null && !trimColors.isEmpty()) s.outfitTrimColors[slot] = trimColors.get(0);
+                bx = cycler(g, bx, by, 54, "Trim: " + Outfit.nameOf(look == null ? null : look.trim), step -> {
+                    Settings.Look l = Outfit.edit(slot);
+                    l.trim = cycle(patterns, l.trim, step);
+                    if (l.trimColor == null && !trimColors.isEmpty()) l.trimColor = trimColors.get(0);
                     Outfit.changed();
                     dress();
                 }, "Trim pattern (right click goes back)");
-                bx = cycler(g, bx, by, 52, Outfit.nameOf(s.outfitTrimColors[i]), by2 -> {
-                    String next = cycle(trimColors, s.outfitTrimColors[slot], by2);
-                    s.outfitTrimColors[slot] = next.isEmpty() ? cycle(trimColors, next, by2) : next;
+                bx = cycler(g, bx, by, 46, Outfit.nameOf(look == null ? null : look.trimColor), step -> {
+                    Settings.Look l = Outfit.edit(slot);
+                    String next = cycle(trimColors, l.trimColor, step);
+                    l.trimColor = next.isEmpty() ? cycle(trimColors, next, step) : next;
                     Outfit.changed();
                     dress();
                 }, "Trim color");
-            } else {
-                Ui.field(g, bx, by - 2, rw - 140, 14, name.isFocused());
-                bx += rw - 136;
             }
             // The dye swatch opens the color picker
-            Integer dye = s.outfitDyes[i];
-            Ui.box(g, bx, by, 18, 11, dye == null ? 0xFF404040 : 0xFF000000 | dye);
-            if (dye == null) g.centeredText(font, "?", bx + 9, by + 2, 0xFFAAAAAA);
-            areas.add(new Area(bx, by, 18, 11, () -> mode(-1, slot), null));
-            if (Ui.over(mouseX, mouseY, bx, by, 18, 11)) tip = List.of(Component.literal("Dye color (works on leather)"));
-            bx += 21;
-            button(g, bx, by, 64, 11, Outfit.GLINTS[s.outfitGlint[i]], s.outfitGlint[i] == 1 ? Ui.ON : Ui.PLAIN, () -> {
-                s.outfitGlint[slot] = (s.outfitGlint[slot] + 1) % 3;
+            Integer dye = look == null ? null : look.dye;
+            Ui.box(g, bx, by, 16, 11, dye == null ? 0xFF404040 : 0xFF000000 | dye);
+            if (dye == null) g.centeredText(font, "?", bx + 8, by + 2, 0xFFAAAAAA);
+            areas.add(new Area(bx, by, 16, 11, () -> mode(-1, slot), null));
+            if (Ui.over(mouseX, mouseY, bx, by, 16, 11)) tip = List.of(Component.literal("Dye color (works on leather)"));
+            bx += 19;
+            int glint = look == null ? 0 : look.glint;
+            button(g, bx, by, 56, 11, Outfit.GLINTS[glint], glint == 1 ? Ui.ON : Ui.PLAIN, () -> {
+                Settings.Look l = Outfit.edit(slot);
+                l.glint = (l.glint + 1) % 3;
                 Outfit.changed();
                 dress();
             }, null);
+            bx += 59;
+            button(g, bx, by, Math.max(20, rx + rw - 4 - bx), 11, i == 4 ? "Rename" : "Aa", Ui.PLAIN, () -> mode(-1, -1, slot), null);
+            if (Ui.over(mouseX, mouseY, bx, by, Math.max(20, rx + rw - 4 - bx), 11)) tip = List.of(Component.literal("Rename it, with colors, rainbow and symbols"));
         }
-        g.text(font, "Click to change, right click to go back. Only you see it.", rx, y + 32 + 5 * ROW + 2, 0xFF8A8A8A, false);
+        g.text(font, "Looks stay with each item, so switching sets switches looks.", rx, y + 32 + 5 * ROW + 2, 0xFF8A8A8A, false);
+    }
+
+    // The name editor: the name with a live preview, buttons for styles and colors, and symbols
+    private void drawName(GuiGraphicsExtractor g, int x, int y) {
+        int rx = listX();
+        int rw = listW();
+        g.text(font, "Name for your " + NAMES[renaming].toLowerCase(), rx + 4, y + 34, 0xFFFFFFFF, true);
+        Ui.field(g, rx + 4, y + 48, rw - 8, 16, name.isFocused());
+        Ui.card(g, rx + 4, y + 68, rw - 8, 16, false);
+        Component preview = name.getValue().isBlank() ? Component.literal("(the item's own name)").withStyle(ChatFormatting.DARK_GRAY)
+                : NameFormat.parse(name.getValue());
+        var previewLines = font.split(preview, rw - 16);
+        if (!previewLines.isEmpty()) g.text(font, previewLines.get(0), rx + 8, y + 72, 0xFFFFFFFF, true);
+
+        String[][] styles = {{"Bold", "&l"}, {"Italic", "&o"}, {"Under", "&n"}, {"Strike", "&m"}, {"Scramble", "&k"},
+                {"Rainbow", "&z"}, {"Plain", "&r"}};
+        int bx = rx + 4;
+        int by = y + 90;
+        for (String[] style : styles) {
+            int bw = font.width(style[0]) + 8;
+            if (bx + bw > rx + rw - 4) {
+                bx = rx + 4;
+                by += 15;
+            }
+            String code = style[1];
+            button(g, bx, by, bw, 13, style[0], code.equals("&z") ? Ui.ON : Ui.PLAIN, () -> insert(code), null);
+            bx += bw + 3;
+        }
+        by += 17;
+        // The 16 Minecraft colors
+        for (int i = 0; i < 16; i++) {
+            char letter = "0123456789abcdef".charAt(i);
+            var rgb = net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.getByCode(letter));
+            int cx = rx + 4 + i * 15;
+            Ui.box(g, cx, by, 13, 13, 0xFF000000 | (rgb == null ? 0xFFFFFF : rgb.getValue()));
+            String code = "&" + letter;
+            areas.add(new Area(cx, by, 13, 13, () -> insert(code), null));
+            if (Ui.over(mouseX, mouseY, cx, by, 13, 13)) tip = List.of(Component.literal(code));
+        }
+        by += 17;
+        // Symbols
+        int per = Math.max(1, (rw - 8) / 14);
+        for (int i = 0; i < SYMBOLS.length(); i++) {
+            String symbol = String.valueOf(SYMBOLS.charAt(i));
+            int sx = rx + 4 + i % per * 14;
+            int sy = by + i / per * 14;
+            boolean over = Ui.over(mouseX, mouseY, sx, sy, 13, 13);
+            Ui.box(g, sx, sy, 13, 13, over ? 0x60FFFFFF : 0x30FFFFFF);
+            g.centeredText(font, symbol, sx + 7, sy + 3, 0xFFFFFFFF);
+            areas.add(new Area(sx, sy, 13, 13, () -> insert(symbol), null));
+        }
+        by += ((SYMBOLS.length() + per - 1) / per) * 14 + 4;
+        for (var line : font.split(Component.literal(NameFormat.HELP), rw - 8)) {
+            g.text(font, line, rx + 4, by, 0xFF8A8A8A, false);
+            by += 10;
+        }
+        int bottom = y + ph() - 24;
+        button(g, rx + 4, bottom, 70, 16, "Clear name", Ui.PLAIN, () -> name.setValue(""), null);
+        button(g, rx + 78, bottom, 60, 16, "Done", Ui.ON, () -> mode(-1, -1, -1), null);
+    }
+
+    private void insert(String text) {
+        name.insertText(text);
+        setFocused(name);
+        name.setFocused(true);
     }
 
     private interface Step {
@@ -398,8 +471,9 @@ public class ArmorScreen extends Screen {
             g.item(Icons.of(item), ix + 1, iy + 1);
             int slot = picking;
             areas.add(new Area(ix, iy, CELL, CELL, () -> {
-                Settings.get().outfitItems[slot] = item.id();
-                if (slot < 4) Settings.get().outfitMaterials[slot] = 0;
+                Settings.Look l = Outfit.edit(slot);
+                l.item = item.id();
+                l.material = 0;
                 Outfit.changed();
                 dress();
                 mode(-1, -1);
@@ -449,8 +523,8 @@ public class ArmorScreen extends Screen {
 
     @Override
     public void onClose() {
-        if (picking >= 0 || coloring >= 0) {
-            mode(-1, -1);
+        if (picking >= 0 || coloring >= 0 || renaming >= 0) {
+            mode(-1, -1, -1);
             return;
         }
         Settings.save();

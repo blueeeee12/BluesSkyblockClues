@@ -68,6 +68,18 @@ public class Settings {
     public String[] outfitTrimColors = new String[5];
     public String heldName = "";
     public boolean wearOutfit;
+    // Custom looks, by the SkyBlock item's uuid, or "slot:0" to "slot:4" for things without one
+    public java.util.Map<String, Look> itemLooks = new java.util.HashMap<>();
+
+    public static class Look {
+        public String item;
+        public int material;
+        public Integer dye;
+        public int glint;
+        public String trim;
+        public String trimColor;
+        public String name = "";
+    }
     public java.util.List<CommandBinds.Bind> commandBinds = new java.util.ArrayList<>();
     public boolean noBossBar;
     public boolean noArmorBar;

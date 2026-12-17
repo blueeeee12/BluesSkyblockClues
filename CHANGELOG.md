@@ -2,6 +2,8 @@
 
 ## 1.0.11 (2026-12-17)
 
+- Armor customizer looks now belong to each item (by its SkyBlock id), so every armor set and weapon keeps its own look and switching sets in your wardrobe switches looks, with no trip to the menu. Things without an id, and empty slots, use a look for the slot. Your old outfit carries over as slot looks.
+- Rename any item you wear or hold. A name editor has bold, italic, underline, strikethrough, scrambled text, an animated rainbow (&z), the 16 colors, any hex color (&#ff8800) and a palette of symbols, with a live preview. The name shows in the item's tooltip and above your hotbar.
 - Armor customizer: a color picker for dyes, armor types that turn any piece into leather, chainmail, iron, gold, diamond, netherite, copper or turtle armor, trims with every pattern and color, and glint you can turn on or off. Rename your held item (with & color codes) and give it another item's look, a dye or glint. "Wear it on me" shows the outfit and the held item changes on your own character, in first and third person. Only you see any of it.
 - The stats overlay no longer shows its "No stats" line when you aren't on SkyBlock.
 
