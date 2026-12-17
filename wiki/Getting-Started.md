@@ -4,7 +4,7 @@
 
 Press **K** or type `/bsc` to open it. You can change the key in **General > Menu > Menu key**.
 
-- The sidebar is split into four sections: **Combat**, **Mining**, **General** and **Looks**. Click a section's name to open or close it.
+- The sidebar is split into sections: **Combat**, **Mining**, **Fishing**, **Foraging**, **General** and **Looks**. Click a section's name to open or close it. On short windows, only the section you're in stays open.
 - Each tab is made of drop-down sections. Click a section to open it; the switch on its right turns the whole feature on or off.
 - The **+** and **-** buttons at the top open or close every section in the tab.
 - The **search box** finds any setting by name, section or tab.

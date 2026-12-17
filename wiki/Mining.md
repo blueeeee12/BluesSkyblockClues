@@ -13,6 +13,8 @@ Mining features are under the **Mining** section of the sidebar. Most on-screen 
 
 ## Trackers
 
+Every tracker shows **how long you've been at it** and **pauses by itself when you go idle**, so hourly rates only count the time you were actually doing it. A countdown appears before it pauses. How long counts as idle (1 to 15 minutes) is set once for all trackers at the top of the Trackers tab.
+
 - **Profit tracker**: coins earned from mining, with bazaar or NPC prices, a timer and hourly rate, an option to list gemstones separately, and an idle timer that stops the clock when profit stops.
 - **Powder tracker**: mithril, gemstone and glacite powder, with goals, a progress bar, powder per hour and corpses opened.
 - **Collection tracker**: how far you are from the next collection tier, with a progress bar, exact numbers and items per hour. The **Bestiary tracker** does the same for mobs.
@@ -21,7 +23,7 @@ Mining features are under the **Mining** section of the sidebar. Most on-screen 
 
 ## Scatha
 
-- **Scatha tracker**: worms and Scathas killed, and the chance you'd have the pet by now.
+- **Scatha tracker**: worms and Scathas killed, worms per hour, time spent, and the chance you'd have the pet by now.
 - **30 second worm timer**: counts down to the next possible spawn.
 
 ## Locations

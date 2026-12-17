@@ -1,11 +1,12 @@
 # Slayers
 
-Under **Combat > Slayers**. Warnings show as big text in the middle of the screen.
+Under **Combat > Slayers**. Warnings show as big text in the middle of the screen. Each slayer's helpers only work while you have that slayer's quest, so they never go off during another boss.
 
 ## Timer and boss outline
 
-- **Boss spawn and kill timer**, with your kill time in chat.
-- **Outline slayer bosses** so you can find them in a crowd.
+- **Boss timer**, split into **spawning** and **killing**, with your last, best and average splits.
+- **Tell me my splits in chat** after each boss, for example `spawn 41.2s, kill 12.3s, total 53.5s`.
+- **Outline slayer bosses** so you can find them in a crowd. The outline hugs the boss's shape, like SkyHanni's.
 
 ## Revenant Horror
 
@@ -17,7 +18,7 @@ Under **Combat > Slayers**. Warnings show as big text in the middle of the scree
 
 ## Sven Packmaster
 
-- A finder for the real boss isn't available yet.
+- **Real boss finder** (tier 5): when the boss hides among the Alpha Chiefs, the wolf it went into is outlined and you're told to hit it. If that can't be seen, the first Alpha Chief to use an ability is picked instead.
 
 ## Voidgloom Seraph
 
@@ -35,3 +36,4 @@ Under **Combat > Slayers**. Warnings show as big text in the middle of the scree
 
 - Outline any mob by name: look at it and use **Add or remove mob under crosshair** (or give it a key).
 - **Starred mobs in dungeons** are outlined by default.
+- **Outlines hug the mob**: outlines follow each mob's shape instead of drawing a box. This also applies to corpses, Nukekubi skulls and slayer bosses, and you can switch back to boxes.

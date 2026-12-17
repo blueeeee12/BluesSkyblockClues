@@ -13,6 +13,7 @@
 - Command keys: bind any command to a key (Chat & sound tab).
 - Armor customizer: try on any armor, helmet skin, dye color and glint on a copy of yourself (Cosmetics tab).
 - The mining stats overlay is now a stats overlay for every island: pick which stats show on each island. New Sweep overlay on the Foraging tab.
+- The menu has its own section for Fishing and for Foraging. Corners and borders are drawn at your screen's full resolution, so the menu looks smooth instead of blocky, and on short windows only the section you're in stays open.
 
 ## 1.0.8 (2026-12-16)
 
