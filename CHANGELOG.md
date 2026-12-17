@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.8 (2026-12-16)
+
+- Slayer helpers only work for the slayer you're doing, so the Voidgloom and Blaze warnings no longer show during other bosses.
+- Sven Packmaster tier 5: the real boss finder outlines the Alpha Chief the boss goes into (or, failing that, the first one to use an ability) and tells you to hit it.
+- Outlines hug mobs, corpses, Nukekubi skulls and slayer bosses tightly, like SkyHanni, instead of boxes (can be switched back).
+- The slayer timer is split into spawning and killing, with your last, best and average splits, and can tell you your splits in chat.
+- The sidebar sections always open and close; the setting to turn them off is gone.
+- The item tracker is gone.
+- New "No weather" toggle turns off rain, snow and thunder on your screen.
+- Item search: the item stops lighting up once you click it, and clicking a result now warps you there when it's somewhere else (your island's chests, the Museum, the Forge, the Rift, the Hub for the Personal Vault).
+- The recipe menu is rebuilt in the style of REI: Info, Obtain and Uses tabs with a page for each way to get or use an item (crafting, the Forge, mob drops, NPC shops, the Auction House or Bazaar), back and forward, favorites, and every item in a searchable grid on the right.
+- Hover an item in any inventory and press R to see how to get it, or U to see what it's used for (both keys can be changed in Controls).
+- Recipe icons look right: old item ids are updated, heads show their skins, leather shows its color, and Hypixel's own textures are used when its resource pack is loaded.
+- NPCs show where they stand, with a button to warp to their island; mobs show what they drop. The data comes from the NotEnoughUpdates item repository, and each item links to its wiki page.
+
 ## 1.0.7 (2026-12-16)
 
 - Mining text (stats, profit, item, powder and collection trackers, commissions, drill fuel, pristine, Sky Mall, Fetchur) has an "Only on mining islands" switch, on by default.

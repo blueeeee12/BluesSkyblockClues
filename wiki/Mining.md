@@ -14,7 +14,6 @@ Mining features are under the **Mining** section of the sidebar. Most on-screen 
 ## Trackers
 
 - **Profit tracker**: coins earned from mining, with bazaar or NPC prices, a timer and hourly rate, an option to list gemstones separately, and an idle timer that stops the clock when profit stops.
-- **Item tracker**: everything you gain and lose.
 - **Powder tracker**: mithril, gemstone and glacite powder, with goals, a progress bar, powder per hour and corpses opened.
 - **Collection tracker**: how far you are from the next collection tier, with a progress bar, exact numbers and items per hour. The **Bestiary tracker** does the same for mobs.
 - **Commissions**: your active commissions and what to do for each, as percentages or counts, with an optional completion bar. Event commissions can be hidden.

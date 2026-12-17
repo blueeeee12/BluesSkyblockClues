@@ -52,7 +52,7 @@ public class HudEditScreen extends Screen {
             case "pet" -> List.of("Pet: Golden Dragon");
             case "fetchur" -> List.of("Fetchur: 20x Mithril");
             case "skymall" -> List.of("Sky Mall: +50\u26CF Mining Fortune");
-            case "slayer" -> List.of("Slayer boss: 12.3s");
+            case "slayer" -> List.of("Spawning: 41.2s", "Killing: 12.3s");
             case "secrets" -> List.of("Room: Altar-6", "Secret 2/6: Chest / lever");
             case "blaze" -> List.of("Hellion shield: ASHEN", "Use a Firedust, Kindlebane or Pyrochaos dagger", "In hand: ASHEN  OK");
             case "dungeonmap" -> List.of("Dungeon map (drag, resize)", "", "", "", "", "", "", "", "", "");

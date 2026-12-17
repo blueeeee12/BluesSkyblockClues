@@ -41,6 +41,7 @@ public class Settings {
     public boolean noBreakParticles;
     public boolean noExplosions;
     public boolean noFog;
+    public boolean noWeather;
     public boolean noBossBar;
     public boolean noArmorBar;
     public boolean noFoodBar;
@@ -144,6 +145,7 @@ public class Settings {
     public boolean dungeonMap = true;
     public boolean dungeonMapBackground = true;
     public boolean recipes = true;
+    public java.util.List<String> recipeFavorites = new java.util.ArrayList<>();
     public boolean revBoom = true;
     public boolean spiderEggs = true;
     public boolean beaconWarn = true;
@@ -162,6 +164,8 @@ public class Settings {
     public boolean secretThroughWalls = true;
     public int secretRouteFile = 0;
     public boolean puzzles = true;
+    public boolean tightOutlines = true;
+    public boolean svenSolver = true;
     // Mining text that only shows on mining islands
     public Set<String> miningOnly = new HashSet<>(java.util.List.of("stats", "profit", "items", "powder", "collections",
             "commissions", "drill", "pristine", "skymall", "fetchur"));

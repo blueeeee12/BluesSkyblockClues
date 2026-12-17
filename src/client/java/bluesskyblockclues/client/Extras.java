@@ -119,7 +119,8 @@ public class Extras {
                 case "MINERAL_HELMET" -> { type = "Tungsten"; color = 0xFFDDDDDD; }
                 default -> { type = "Vanguard"; color = 0xFFFF55FF; }
             }
-            Draw.box(corpse.getBoundingBox(), color, 2, true);
+            if (Settings.get().tightOutlines) Glow.mark(corpse, color);
+            else Draw.box(corpse.getBoundingBox(), color, 2, true);
             Markers.mark(corpse.blockPosition(), type + " corpse", color, false);
             if (nearest == null || corpse.distanceToSqr(client.player) < nearest.distanceToSqr(client.player)) {
                 nearest = corpse;
@@ -136,7 +137,7 @@ public class Extras {
         if (s.corpses) {
             for (Entity corpse : corpses) {
                 if (corpse.isRemoved() || looted.contains(corpse)) continue;
-                Draw.box(corpse.getBoundingBox(), Colors.argb("corpse"), true);
+                Glow.outline(corpse, corpse.getBoundingBox(), Colors.argb("corpse"), true);
                 if (s.corpseBeam) {
                     Draw.beam(corpse.getX(), corpse.getY() + 2, corpse.getZ(), Colors.argb("corpseBeam"), true);
                 }

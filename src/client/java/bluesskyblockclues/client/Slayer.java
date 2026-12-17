@@ -14,8 +14,11 @@ public class Slayer {
     private static long bossAt;
     private static long lastSpawn = -1;
     private static long lastKill = -1;
+    private static long bestSpawn = -1;
     private static long bestKill = -1;
+    private static long totalSpawn;
     private static long totalKill;
+    private static int spawns;
     private static int kills;
 
     public static void init() {
@@ -48,6 +51,11 @@ public class Slayer {
         if (line.equalsIgnoreCase("SLAY THE BOSS!")) {
             bossAt = now;
             lastSpawn = questAt == 0 ? -1 : now - questAt;
+            if (lastSpawn >= 0) {
+                spawns++;
+                totalSpawn += lastSpawn;
+                bestSpawn = bestSpawn < 0 ? lastSpawn : Math.min(bestSpawn, lastSpawn);
+            }
             return true;
         }
         if (line.equalsIgnoreCase("NICE! SLAYER BOSS SLAIN!")) {
@@ -60,8 +68,10 @@ public class Slayer {
             bestKill = bestKill < 0 ? lastKill : Math.min(bestKill, lastKill);
             var player = Minecraft.getInstance().player;
             if (player != null && Settings.get().slayerChat) {
-                player.sendSystemMessage(Component.literal("[BluesSkyblockClues] Slayer boss killed in " + time(lastKill)
-                        + (lastSpawn >= 0 ? " (it took " + time(lastSpawn) + " to spawn)" : "")).withStyle(ChatFormatting.GOLD));
+                String spawn = lastSpawn >= 0 ? "spawn " + time(lastSpawn) + ", " : "";
+                String total = lastSpawn >= 0 ? ", total " + time(lastSpawn + lastKill) : "";
+                player.sendSystemMessage(Component.literal("[BluesSkyblockClues] Slayer splits: " + spawn + "kill " + time(lastKill)
+                        + total + (lastKill == bestKill ? " (best kill!)" : "")).withStyle(ChatFormatting.GOLD));
             }
             return true;
         }
@@ -73,12 +83,17 @@ public class Slayer {
         return false;
     }
 
+    // Two splits: spawning the boss, then killing it
     static List<String> lines(long now) {
-        if (bossAt != 0) return List.of("Slayer boss: " + time(now - bossAt));
-        if (questAt != 0) return List.of("Slayer: boss spawning " + time(now - questAt));
+        if (bossAt != 0) {
+            return List.of("Spawning: " + (lastSpawn >= 0 ? time(lastSpawn) : "?"), "Killing: " + time(now - bossAt));
+        }
+        if (questAt != 0) return List.of("Spawning: " + time(now - questAt), "Killing: -");
         if (kills == 0) return List.of();
-        return List.of("Slayer: last kill " + time(lastKill) + ", best " + time(bestKill),
-                "  average " + time(totalKill / kills) + " over " + kills);
+        return List.of("Last: spawn " + (lastSpawn >= 0 ? time(lastSpawn) : "?") + ", kill " + time(lastKill),
+                "Best: spawn " + (bestSpawn >= 0 ? time(bestSpawn) : "?") + ", kill " + time(bestKill),
+                "Average: spawn " + (spawns > 0 ? time(totalSpawn / spawns) : "?") + ", kill " + time(totalKill / kills)
+                        + " (" + kills + ")");
     }
 
     static void reset() {
@@ -87,5 +102,8 @@ public class Slayer {
         bestKill = -1;
         lastKill = -1;
         lastSpawn = -1;
+        bestSpawn = -1;
+        totalSpawn = 0;
+        spawns = 0;
     }
 }

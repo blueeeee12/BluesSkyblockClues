@@ -20,7 +20,7 @@ public class MobGlow {
             "^([A-Za-z][A-Za-z' \\-]*?)(?=\\s+[\\d.,]+[kKmMbB]?(?:\\s|/|$|\\u2764)|\\s*[\\u2764\\u2665]|$)");
     // The bosses of the four slayers, outlined in their own color when that option is on
     private static final java.util.Set<String> SLAYER_BOSSES = java.util.Set.of("Revenant Horror", "Atoned Horror",
-            "Tarantula Broodfather", "Sven Packmaster", "Voidgloom Seraph");
+            "Tarantula Broodfather", "Sven Packmaster", "Voidgloom Seraph", "Inferno Demonlord");
     private static final List<Entity> found = new ArrayList<>();
     private static final List<Entity> bosses = new ArrayList<>();
     // Dungeon mobs with a star in their name, the ones that count for score
@@ -35,17 +35,17 @@ public class MobGlow {
             if (!Settings.get().mobGlow) return;
             int color = Colors.argb("mobglow");
             for (Entity mob : found) {
-                if (!mob.isRemoved()) Draw.box(mob.getBoundingBox().inflate(0.05), color, true);
+                if (!mob.isRemoved()) Glow.outline(mob, mob.getBoundingBox().inflate(0.05), color, true);
             }
             if (Settings.get().starredMobs) {
                 int starColor = Colors.argb("starred");
                 for (Entity mob : starred) {
-                    if (!mob.isRemoved()) Draw.box(mob.getBoundingBox().inflate(0.05), starColor, true);
+                    if (!mob.isRemoved()) Glow.outline(mob, mob.getBoundingBox().inflate(0.05), starColor, true);
                 }
             }
             int bossColor = Colors.argb("slayerboss");
             for (Entity boss : bosses) {
-                if (!boss.isRemoved()) Draw.box(boss.getBoundingBox().inflate(0.08), bossColor, true);
+                if (!boss.isRemoved()) Glow.outline(boss, boss.getBoundingBox().inflate(0.08), bossColor, true);
             }
         });
     }
@@ -94,7 +94,7 @@ public class MobGlow {
     }
 
     // The mob a name tag floats over: the closest living thing below it
-    private static LivingEntity mobUnder(Minecraft client, ArmorStand tag) {
+    static LivingEntity mobUnder(Minecraft client, ArmorStand tag) {
         LivingEntity best = null;
         double bestDistance = 2.5 * 2.5;
         for (Entity entity : client.level.entitiesForRendering()) {

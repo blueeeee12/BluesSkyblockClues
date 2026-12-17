@@ -63,7 +63,6 @@ public class BluesSkyblockCluesClient implements ClientModInitializer {
         Stats.init();
         LookOutline.init();
         Profit.init();
-        ItemTracker.init();
         Collections.init();
         Commissions.init();
         KingTracker.init();
@@ -115,6 +114,7 @@ public class BluesSkyblockCluesClient implements ClientModInitializer {
                 Identifier.fromNamespaceAndPath("bluesskyblockclues", "main"));
         ItemLocking.init(category);
         ItemSearch.init(category);
+        RecipeScreen.init(category);
         PictureInPicture.key(category);
         settingsKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("Open settings", InputConstants.KEY_K, category));

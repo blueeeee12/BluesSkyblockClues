@@ -22,7 +22,10 @@
 		"HiddenCrosshairMixin",
 		"SlotOverlayMixin",
 		"SoundMuteMixin",
-		"CompassMixin"
+		"CompassMixin",
+		"GlowMixin",
+		"GlowCheckMixin",
+		"WeatherMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

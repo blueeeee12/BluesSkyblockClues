@@ -81,7 +81,7 @@ public class SlayerFx {
         if (++tick % 2 != 0) return;
         Settings s = Settings.get();
         if (!(s.revBoom || s.spiderEggs || s.beaconHighlight || s.beaconTracer || s.beaconWarn || s.skullWarn
-                || s.skullHighlight || s.blaze || s.pillarWarn)) return;
+                || s.skullHighlight || s.blaze || s.pillarWarn || s.svenSolver)) return;
         long now = System.currentTimeMillis();
         eggs.clear();
         skulls.clear();
@@ -125,6 +125,21 @@ public class SlayerFx {
                 else if (head.is(Items.BEACON)) flying.add(stand);
             }
         }
+        // Only the helpers for the slayer you're doing: other bosses' mobs and names don't count
+        String quest = quest(client);
+        if (!quest.equals("Tarantula Broodfather")) eggs.clear();
+        if (!quest.equals("Voidgloom Seraph")) {
+            heads.clear();
+            flying.clear();
+        }
+        if (!quest.equals("Inferno Demonlord")) {
+            pillarSeconds = -1;
+            shieldNow = "";
+            shield = "";
+        }
+        if (!quest.equals("Revenant Horror")) boom = false;
+        if (s.svenSolver && quest.equals("Sven Packmaster")) svenTick(client, now);
+        else svenReset();
         if (bossHere) bossAt = now;
         boolean fight = now - bossAt < BOSS_MEMORY;
         if (!shieldNow.isEmpty()) {
@@ -161,7 +176,7 @@ public class SlayerFx {
         skulls.addAll(heads.stream().filter(h -> fight && h.distanceToSqr(client.player) < 30 * 30).toList());
         if (s.skullWarn && !skulls.isEmpty()) Alerts.show("skull", "NUKEKUBI SKULL!", Colors.rgb("skull"), 700);
         else Alerts.clear("skull");
-        scanBeacons(client, s, now, fight);
+        scanBeacons(client, s, now, fight && quest.equals("Voidgloom Seraph"));
 
         // Inferno Demonlord: the fire pillar countdown
         if (s.pillarWarn && pillarSeconds >= 0 && pillarSeconds <= s.pillarSeconds) {
@@ -171,6 +186,97 @@ public class SlayerFx {
         }
         if (s.blazeWarn && s.blaze) attunementAlert(client, now);
         else Alerts.clear("attune");
+    }
+
+    // ---- Which slayer you're doing, from the scoreboard ----
+
+    private static final String[] QUESTS = {"Revenant Horror", "Tarantula Broodfather", "Sven Packmaster",
+            "Voidgloom Seraph", "Inferno Demonlord", "Riftstalker Bloodfiend"};
+    private static String quest = "";
+    private static int questTick;
+
+    static String quest(Minecraft client) {
+        if (++questTick % 10 != 1) return quest;
+        quest = "";
+        for (String line : Markers.sidebar()) {
+            for (String name : QUESTS) if (line.contains(name)) quest = name;
+        }
+        return quest;
+    }
+
+    // ---- Sven Packmaster tier 5: which Alpha Chief the boss went into ----
+
+    private static Entity svenTarget;
+    private static String svenHow = "";
+    private static Vec3 bossLast;
+    private static final Map<Integer, Vec3> chiefWas = new HashMap<>();
+    private static final Map<Integer, String> chiefName = new HashMap<>();
+
+    private static void svenReset() {
+        svenTarget = null;
+        bossLast = null;
+        chiefWas.clear();
+        chiefName.clear();
+        Alerts.clear("sven");
+    }
+
+    private static void svenTick(Minecraft client, long now) {
+        Entity boss = null;
+        Map<Entity, String> chiefs = new HashMap<>();
+        for (Entity entity : client.level.entitiesForRendering()) {
+            if (!(entity instanceof ArmorStand stand) || entity.distanceToSqr(client.player) > 40 * 40) continue;
+            String name = plain(stand);
+            if (name == null) continue;
+            if (name.contains("Sven Packmaster")) {
+                Entity under = MobGlow.mobUnder(client, stand);
+                if (under != null) boss = under;
+            } else if (name.contains("Chief")) {
+                Entity under = MobGlow.mobUnder(client, stand);
+                if (under != null) chiefs.put(under, name);
+            }
+        }
+        if (boss != null) bossLast = boss.position();
+        boolean phase = !chiefs.isEmpty() && (boss == null || boss.isInvisible());
+        if (!phase) {
+            if (chiefs.isEmpty()) svenReset();
+            return;
+        }
+        if (svenTarget != null && (svenTarget.isRemoved() || !chiefs.containsKey(svenTarget))) svenTarget = null;
+        if (svenTarget == null && bossLast != null) {
+            // The boss walks into the wolf it takes over: the chief where it was last seen, or where it still is
+            Entity nearest = null;
+            for (Entity chief : chiefs.keySet()) {
+                if (nearest == null || chief.position().distanceTo(bossLast) < nearest.position().distanceTo(bossLast)) nearest = chief;
+            }
+            if (nearest != null && nearest.position().distanceTo(bossLast) < 2.5) {
+                svenTarget = nearest;
+                svenHow = "the boss went into it";
+            }
+        }
+        if (svenTarget == null) {
+            // Otherwise the first chief to do something: its name changes, or it jumps forward
+            for (var entry : chiefs.entrySet()) {
+                Entity chief = entry.getKey();
+                Vec3 was = chiefWas.get(chief.getId());
+                String name = chiefName.get(chief.getId());
+                boolean acted = was != null && chief.position().distanceTo(was) > 1.2
+                        || name != null && !name.equals(entry.getValue());
+                if (acted) {
+                    svenTarget = chief;
+                    svenHow = "it used an ability first";
+                    break;
+                }
+            }
+        }
+        for (var entry : chiefs.entrySet()) {
+            chiefWas.put(entry.getKey().getId(), entry.getKey().position());
+            chiefName.put(entry.getKey().getId(), entry.getValue());
+        }
+        if (svenTarget != null) Alerts.show("sven", "HIT THE GLOWING WOLF", Colors.rgb("svenTarget"), 500);
+    }
+
+    static String svenFoundBy() {
+        return svenTarget == null ? "" : svenHow;
     }
 
     private static void scanBeacons(Minecraft client, Settings s, long now, boolean fight) {
@@ -299,12 +405,15 @@ public class SlayerFx {
         }
         if (s.skullHighlight) {
             int color = Colors.argb("skull");
-            for (Entity skull : skulls) if (!skull.isRemoved()) Draw.box(skull.getBoundingBox().inflate(0.1), color, true);
+            for (Entity skull : skulls) if (!skull.isRemoved()) Glow.outline(skull, skull.getBoundingBox().inflate(0.1), color, true);
+        }
+        if (svenTarget != null && !svenTarget.isRemoved()) {
+            Glow.outline(svenTarget, svenTarget.getBoundingBox().inflate(0.1), Colors.argb("svenTarget"), true);
         }
         int beacon = Colors.argb("beacon");
         if (s.beaconHighlight) {
             for (BlockPos pos : beacons) Draw.box(new AABB(pos), beacon, true);
-            for (Entity stand : flying) if (!stand.isRemoved()) Draw.box(stand.getBoundingBox().inflate(0.3), beacon, true);
+            for (Entity stand : flying) if (!stand.isRemoved()) Glow.outline(stand, stand.getBoundingBox().inflate(0.3), beacon, true);
         }
         if (s.beaconTracer) {
             Vec3 from = cameraStart();

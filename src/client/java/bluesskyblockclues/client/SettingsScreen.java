@@ -521,12 +521,6 @@ public class SettingsScreen extends Screen {
         button("When it runs out", () -> Profit.IDLE_ENDS[Math.floorMod(s.profitIdleEnd, 2)],
                 () -> s.profitIdleEnd = (s.profitIdleEnd + 1) % 2);
         button("Start over", () -> "Reset", Profit::reset);
-        header("Item tracker");
-        toggle("Enabled", () -> s.itemTracker, () -> s.itemTracker = !s.itemTracker); swatch("items");
-        miningOnly("Only on mining islands", "items");
-        slider("Items shown", 3, 20, () -> s.itemLines, v -> s.itemLines = v);
-        toggle("Count changes made in menus", () -> s.itemMenus, () -> s.itemMenus = !s.itemMenus);
-        button("Start over", () -> "Reset", ItemTracker::reset);
         header("Powder tracker");
         toggle("Enabled", () -> s.powder, () -> s.powder = !s.powder);
         miningOnly("Only on mining islands", "powder");
@@ -674,15 +668,17 @@ public class SettingsScreen extends Screen {
     private void slayers(Settings s) {
         header("Timer and boss outline");
         toggle("Boss spawn and kill timer", () -> s.slayer, () -> s.slayer = !s.slayer); swatch("slayer");
-        toggle("Tell me my kill time in chat", () -> s.slayerChat, () -> s.slayerChat = !s.slayerChat);
+        toggle("Tell me my splits in chat", () -> s.slayerChat, () -> s.slayerChat = !s.slayerChat);
         toggle("Outline slayer bosses", () -> s.slayerOutline, () -> s.slayerOutline = !s.slayerOutline); swatch("slayerboss");
-        button("Kill times", () -> "Reset", Slayer::reset);
+        button("Splits", () -> "Reset", Slayer::reset);
         header("Revenant Horror (Atoned Horror)");
         toggle("Warn when it charges its big explosion", () -> s.revBoom, () -> s.revBoom = !s.revBoom); swatch("alert");
         header("Tarantula Broodfather");
         toggle("Show the egg sacs to shoot", () -> s.spiderEggs, () -> s.spiderEggs = !s.spiderEggs); swatch("egg");
         header("Sven Packmaster");
-        info("Real boss finder", () -> "Not available yet");
+        toggle("Sven real boss finder", () -> s.svenSolver, () -> s.svenSolver = !s.svenSolver); swatch("svenTarget");
+        info("How it finds it", () -> SlayerFx.svenFoundBy().isEmpty() ? "The wolf the boss goes into, or the first to use an ability"
+                : "Found: " + SlayerFx.svenFoundBy());
         header("Voidgloom Seraph");
         toggle("Warn about the beacon", () -> s.beaconWarn, () -> s.beaconWarn = !s.beaconWarn); swatch("alert");
         toggle("Highlight the beacon", () -> s.beaconHighlight, () -> s.beaconHighlight = !s.beaconHighlight); swatch("beacon");
@@ -698,6 +694,7 @@ public class SettingsScreen extends Screen {
         header("Mob highlights");
         toggle("Outline the mobs on my list", () -> s.mobGlow, () -> s.mobGlow = !s.mobGlow); swatch("mobglow");
         toggle("Outline starred mobs in dungeons", () -> s.starredMobs, () -> s.starredMobs = !s.starredMobs); swatch("starred");
+        toggle("Outlines hug the mob (corpses, skulls, slayers too)", () -> s.tightOutlines, () -> s.tightOutlines = !s.tightOutlines);
         info("Add a mob", () -> "Look at it, then use the button below (right-click it to set a key)");
         button("Add or remove mob under crosshair", () -> "Run", MobGlow::addLookedAt);
         info("On the list", () -> s.mobGlowNames.isEmpty() ? "Nothing yet" : String.join(", ", s.mobGlowNames));
@@ -816,6 +813,7 @@ public class SettingsScreen extends Screen {
         toggle("Hide XP orbs", () -> s.noXpOrbs, () -> s.noXpOrbs = !s.noXpOrbs);
         header("Your screen");
         toggle("Hide fire on screen", () -> s.noFire, () -> s.noFire = !s.noFire);
+        toggle("No weather (rain, snow and thunder)", () -> s.noWeather, () -> s.noWeather = !s.noWeather);
         toggle("Hide nausea", () -> s.noNausea, () -> s.noNausea = !s.noNausea);
         toggle("Hide screen overlays", () -> s.noOverlays, () -> s.noOverlays = !s.noOverlays);
         header("Minecraft HUD");
@@ -1086,7 +1084,6 @@ public class SettingsScreen extends Screen {
         toggle("Border", () -> s.menuBorder, () -> s.menuBorder = !s.menuBorder);
         toggle("Shadow", () -> s.menuShadow, () -> s.menuShadow = !s.menuShadow);
         toggle("Blur the game behind", () -> s.menuBlur, () -> s.menuBlur = !s.menuBlur);
-        toggle("Sidebar sections (click to open and close)", () -> s.menuHeadings, () -> s.menuHeadings = !s.menuHeadings);
         toggle("Tabs on the right", () -> s.tabsRight, () -> s.tabsRight = !s.tabsRight);
         info("Drag the title bar to move", () -> "");
         button("Menu position", () -> "Center it", () -> {
@@ -1178,7 +1175,7 @@ public class SettingsScreen extends Screen {
     }
 
     private int headingHeight() {
-        return Settings.get().menuHeadings ? HEADING : 0;
+        return HEADING;
     }
 
     // Which sidebar section a tab is in
@@ -1190,7 +1187,7 @@ public class SettingsScreen extends Screen {
 
     // The sidebar sections open and close like drop-downs (only when their headings are shown)
     private static boolean groupOpen(int g) {
-        return !Settings.get().menuHeadings || Settings.get().menuSections.getOrDefault("group/" + GROUPS[g], true);
+        return Settings.get().menuSections.getOrDefault("group/" + GROUPS[g], true);
     }
 
     private int shownTabs() {
@@ -1269,7 +1266,7 @@ public class SettingsScreen extends Screen {
             }
         }
 
-        if (s.menuHeadings) {
+        {
             for (int g = 0; g < GROUPS.length; g++) {
                 int hx = sideX() + 4, hy = headingY(g);
                 boolean overHeading = inside(mouseX, mouseY, hx, hy, SIDE - 8, HEADING);
@@ -1694,7 +1691,7 @@ public class SettingsScreen extends Screen {
             return true;
         }
 
-        if (Settings.get().menuHeadings) {
+        {
             for (int g = 0; g < GROUPS.length; g++) {
                 if (inside(mx, my, sideX(), headingY(g), SIDE, HEADING)) {
                     Settings.get().menuSections.put("group/" + GROUPS[g], !groupOpen(g));

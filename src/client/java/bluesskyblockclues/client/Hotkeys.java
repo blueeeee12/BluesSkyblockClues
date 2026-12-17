@@ -39,6 +39,8 @@ public class Hotkeys {
         toggle("Secret routes", () -> Settings.get().secretRoutes, () -> Settings.get().secretRoutes = !Settings.get().secretRoutes);
         toggle("Show all secrets", () -> Settings.get().allSecrets, () -> Settings.get().allSecrets = !Settings.get().allSecrets);
         toggle("Puzzle solvers", () -> Settings.get().puzzles, () -> Settings.get().puzzles = !Settings.get().puzzles);
+        toggle("Sven real boss finder", () -> Settings.get().svenSolver, () -> Settings.get().svenSolver = !Settings.get().svenSolver);
+        toggle("No weather", () -> Settings.get().noWeather, () -> Settings.get().noWeather = !Settings.get().noWeather);
         toggle("Terminal helper", () -> Settings.get().terminals, () -> Settings.get().terminals = !Settings.get().terminals);
         action("Next secret", SecretRoutes::next);
         action("Previous secret", SecretRoutes::previous);
@@ -101,8 +103,6 @@ public class Hotkeys {
         toggle("Crosshair: Over menus and chat", () -> s.crosshairMenus, () -> s.crosshairMenus = !s.crosshairMenus);
         toggle("Profit tracker", () -> s.profit, () -> s.profit = !s.profit);
         toggle("Profit tracker: separate gemstones", () -> s.profitSplit, () -> s.profitSplit = !s.profitSplit);
-        toggle("Item tracker", () -> s.itemTracker, () -> s.itemTracker = !s.itemTracker);
-        action("Reset item tracker", ItemTracker::reset);
         toggle("Profit idle timer", () -> s.profitIdle, () -> s.profitIdle = !s.profitIdle);
         action("Pause or resume profit timer", Profit::togglePause);
         action("Reset profit tracker", Profit::reset);

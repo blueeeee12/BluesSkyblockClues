@@ -188,6 +188,7 @@ public class ItemSearchScreen extends Screen {
         if (result.spots().stream().anyMatch(s -> s.place().startsWith("forge"))) {
             lines.add(Component.literal("Forge timers are from when you last looked").withStyle(ChatFormatting.GRAY));
         }
+        lines.add(Component.literal("Click to go there (warps you if it's somewhere else)").withStyle(ChatFormatting.YELLOW));
         if (result.spots().stream().anyMatch(s -> s.place().startsWith("sack"))) {
             lines.add(Component.literal("Right click to get from sacks").withStyle(ChatFormatting.YELLOW));
         }
