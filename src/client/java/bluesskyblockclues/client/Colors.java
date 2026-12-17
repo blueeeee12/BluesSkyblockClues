@@ -75,6 +75,7 @@ public class Colors {
             case "secretLever" -> 0xE8E800;
             case "secretEssence" -> 0xAA55FF;
             case "starred" -> 0xFF8800;
+            case "bloodMob" -> 0xFF3355;
             case "svenTarget" -> 0x55FF55;
             case "puzzleNext" -> 0xFFAA00;
             case "puzzleWrong" -> 0xFF5555;

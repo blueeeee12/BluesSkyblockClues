@@ -88,10 +88,12 @@ public class Puzzles {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> resetAll());
         LevelRenderEvents.BEFORE_GIZMOS.register(context -> draw());
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (overlay || SecretRoutes.puzzle().isEmpty()) return;
+            if (overlay) return;
             String text = ChatFormatting.stripFormatting(message.getString());
+            // The quiz works from chat alone, so it answers even when the room wasn't recognised
+            if (on(Settings.get().puzzleQuiz) && DungeonDoors.inDungeon()) quizMessage(text);
+            if (SecretRoutes.puzzle().isEmpty()) return;
             if (on(Settings.get().puzzleWeirdos)) weirdosMessage(text);
-            if (on(Settings.get().puzzleQuiz)) quizMessage(text);
         });
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             if (world.isClientSide() && !SecretRoutes.puzzle().isEmpty()) clicked(hit.getBlockPos());
@@ -145,12 +147,17 @@ public class Puzzles {
             case "Higher Blaze", "Lower Blaze" -> { if (s.puzzleBlaze) blazeScan(client); }
             case "Teleport Maze" -> { if (s.puzzleTpMaze) mazeTick(client); }
             case "Tic Tac Toe" -> { if (s.puzzleTicTacToe && tick % 4 == 0) tttTick(client); }
-            case "Ice" -> { if (s.puzzleIcePath) silverTick(client); }
+            case "Ice" -> {
+                if (s.puzzleIcePath) silverTick(client);
+                // The floors may not have loaded when you walked in, so keep looking until all three are found
+                if (s.puzzleIceFill && iceFloors < 3 && tick % 10 == 0) iceScan(s.puzzleIceFillHard);
+            }
             default -> {}
         }
     }
 
     private static void entered(String name) {
+        iceFloors = 0;
         Settings s = Settings.get();
         boulder.clear();
         icePoints.clear();
@@ -343,7 +350,11 @@ public class Puzzles {
         return SecretRoutes.real(o.get("x").getAsInt(), o.get("y").getAsInt(), o.get("z").getAsInt());
     }
 
+    private static int iceFloors;
+
     private static void iceScan(boolean hard) {
+        icePoints.clear();
+        iceFloors = 0;
         JsonArray ids = ICE.getAsJsonArray("identifier");
         JsonArray patterns = ICE.getAsJsonArray(hard ? "hard" : "easy");
         for (int floor = 0; floor < 3 && floor < ids.size(); floor++) {
@@ -354,6 +365,7 @@ public class Puzzles {
                     for (JsonElement point : patterns.get(floor).getAsJsonArray().get(p).getAsJsonArray()) {
                         icePoints.add(Vec3.atBottomCenterOf(icePos(point)).add(0, 0.1, 0));
                     }
+                    iceFloors++;
                     break;
                 }
             }
@@ -477,7 +489,6 @@ public class Puzzles {
     }
 
     private static void quizMessage(String text) {
-        if (!SecretRoutes.puzzle().equals("Quiz")) return;
         if (text.startsWith("[STATUE] Oruo the Omniscient: ") && text.endsWith("correctly!")) {
             if (text.contains("answered the final question")) {
                 quizReset();
@@ -494,7 +505,14 @@ public class Puzzles {
                 default -> -1;
             };
             if (option >= 0) {
-                for (String answer : quizAnswers) if (trimmed.endsWith(answer)) quizRight[option] = true;
+                for (String answer : quizAnswers) {
+                    if (trimmed.endsWith(answer) && !quizRight[option]) {
+                        quizRight[option] = true;
+                        var player = Minecraft.getInstance().player;
+                        if (player != null) player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                                "[BluesSkyblockClues] Quiz answer: " + trimmed).withStyle(ChatFormatting.GREEN));
+                    }
+                }
             }
         }
         if (trimmed.equals("What SkyBlock year is it?")) {

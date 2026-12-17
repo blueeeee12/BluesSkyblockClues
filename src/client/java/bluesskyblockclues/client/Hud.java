@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 // Positions and drawing for the movable on-screen text
 public class Hud {
-    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "drill", "mayor", "pet", "bazaar", "fetchur", "skymall", "pristine", "slayer", "blaze", "secrets", "dungeonmap", "minimap", "scatha", "fishing", "foraging", "sweep", "splits", "music", "inventory");
+    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "drill", "mayor", "pet", "bazaar", "fetchur", "skymall", "pristine", "slayer", "blaze", "secrets", "dungeonmap", "roomnext", "minimap", "scatha", "fishing", "foraging", "sweep", "splits", "music", "inventory");
 
     public static int[] defaultPos(String name) {
         return switch (name) {
@@ -31,6 +31,7 @@ public class Hud {
             case "blaze" -> new int[] {320, 235};
             case "secrets" -> new int[] {200, 150};
             case "dungeonmap" -> new int[] {5, 130};
+            case "roomnext" -> new int[] {180, 60};
             case "scatha" -> new int[] {110, 155};
             case "minimap" -> new int[] {320, 5};
             case "splits" -> new int[] {250, 140};
@@ -88,6 +89,19 @@ public class Hud {
     // Mining text set to show only on mining islands, while you're somewhere else
     public static boolean hiddenHere(String name) {
         return !editing() && Settings.get().miningOnly.contains(name) && !Stats.miningIsland();
+    }
+
+    // Elements that can be turned on and off from the HUD mover, as { is it on, flip it }
+    public record Toggle(java.util.function.BooleanSupplier on, Runnable flip) {}
+
+    public static Toggle toggle(String name) {
+        Settings s = Settings.get();
+        return switch (name) {
+            case "dungeonmap" -> new Toggle(() -> s.dungeonMap, () -> s.dungeonMap = !s.dungeonMap);
+            case "secrets" -> new Toggle(() -> s.secretsHud, () -> s.secretsHud = !s.secretsHud);
+            case "roomnext" -> new Toggle(() -> s.roomDoneNext, () -> s.roomDoneNext = !s.roomDoneNext);
+            default -> null;
+        };
     }
 
     public static boolean editing() {

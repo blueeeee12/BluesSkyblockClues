@@ -24,19 +24,29 @@ public class RoomDone {
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("bluesskyblockclues", "room_done"), (g, delta) -> {
             long age = System.currentTimeMillis() - shownAt;
-            if (!Settings.get().roomDoneNext || age > SHOW_MS) return;
-            var mc = Minecraft.getInstance();
-            int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+            if (!Settings.get().roomDoneNext || Hud.editing() || age > SHOW_MS) return;
             // Fades out over the last half second
             int alpha = (int) (255 * Math.min(1, (SHOW_MS - age) / 500.0));
             if (alpha < 8) return;
-            var pose = g.pose();
-            pose.pushMatrix();
-            pose.translate(w / 2f, h / 2f - 50);
-            pose.scale(5, 5);
-            g.centeredText(mc.font, "NEXT", 0, -4, alpha << 24 | 0x55FF55);
-            pose.popMatrix();
+            int x = Hud.x("roomnext", g.guiWidth());
+            int y = Hud.y("roomnext", g.guiHeight());
+            Hud.scaled(g, "roomnext", x, y, () -> drawAt(g, x, y, alpha));
         });
+    }
+
+    // The word is drawn 4 times its normal size; the HUD mover's size goes on top of that
+    static final int SCALE = 4;
+    static final int WIDTH = 23 * SCALE;
+    static final int HEIGHT = 8 * SCALE;
+
+    static void drawAt(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, int alpha) {
+        var font = Minecraft.getInstance().font;
+        var pose = g.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        pose.scale(SCALE, SCALE);
+        g.text(font, "NEXT", (WIDTH / SCALE - font.width("NEXT")) / 2, 0, alpha << 24 | 0x55FF55, true);
+        pose.popMatrix();
     }
 
     // Only the moment the count reaches the total, not rooms that were already done

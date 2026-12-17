@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.1 (2026-12-17)
+
+- Spirit Leap menu: when you open a Spirit Leap or Infinileap, the dungeon map fills the middle of the screen with each teammate's head where they are on it, and every teammate in a row underneath. Click one to leap to them (it clicks them in Hypixel's own menu). Turn it off under Dungeons, Dungeon map.
+- The dungeon map no longer shows secret dots.
+- The HUD mover has ON/OFF switches on the dungeon map, the room and secret text, and the big NEXT. NEXT can now be moved and resized there too, and the dungeon map shows as a square at its real size.
+- Wither and blood keys get a colored box through walls with a label (Dungeons, Doors).
+- Secret routes and puzzle solvers load in rooms where they didn't before, like Quartz Knight. The mod found a room's rotation from the blue clay at the top of its middle column, so anything sticking up above the roof made it miss. It now looks a few blocks lower too.
+- Rooms no longer say 'All secrets found' too early. The secret count from the room you just left is ignored, and so is any count that doesn't match the room's own number of secrets.
+- The Ice Fill solver keeps looking until it has found all three floors, instead of checking once as you walk in (often before the floors had loaded).
+- The starred mob outline moved to the Dungeons section and now also outlines the mobs that matter in boss fights: Thorn's Spirit Bear, Scarf and his four minions, Sadan's giants and the golems, and the Professor's four guardians on floor 3.
+- The Quiz (the 3 questions room) also says the right answer in chat, and works from chat alone, so it answers even when the room isn't recognised.
+- Reward chest profit calculator: next to a dungeon reward chest (Wood to Bedrock) or a Kuudra chest, it lists what each item sells for (bazaar sell price or lowest BIN, essence included), what the chest costs to open (coins plus the key), and the profit (Dungeons, Reward chests).
+- Blood camp helper: in the blood room, every mob the Watcher throws out gets a box. While it flies, a line shows where it's heading; once it lands, the box turns green and says how long ago it landed (Dungeons, Blood room and Mimic).
+- Door highlights only show the next door, the closest closed one. Turn off 'Only the next door' to see them all again.
+
 ## 1.0.11 (2026-12-17)
 
 - Importing routes works with waypoint exports from Skytils, Skyblocker, SkyHanni, Coleweight, Soopy, Firmament and Odin again, not just Waypointer codes and plain lists. It also works when the export was copied along with a chat message, and it says which mod the export came from.

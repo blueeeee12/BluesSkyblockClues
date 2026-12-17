@@ -27,7 +27,9 @@ public class DungeonDoors {
         });
         LevelRenderEvents.BEFORE_GIZMOS.register(context -> {
             Settings s = Settings.get();
+            Door next = s.doorCurrentOnly ? nearest() : null;
             for (Door door : doors) {
+                if (next != null && door != next) continue;
                 if (door.blood() ? s.doorBlood : s.doorWither) {
                     Draw.box(door.box(), Colors.argb(door.blood() ? "doorBlood" : "doorWither"), true);
                 }
@@ -64,6 +66,25 @@ public class DungeonDoors {
         if (!blood && !id.equals("coal_block")) return;
         AABB box = alongX ? new AABB(x, 69, z - 1, x + 1, 73, z + 2) : new AABB(x - 1, 69, z, x + 2, 73, z + 1);
         doors.add(new Door(box, blood));
+    }
+
+    // The door you're working towards: the closest closed one (wither doors open one at a time, and the blood door
+    // is last). Only doors you have turned on count
+    private static Door nearest() {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return null;
+        Settings s = Settings.get();
+        Door best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (Door door : doors) {
+            if (!(door.blood() ? s.doorBlood : s.doorWither)) continue;
+            double d = door.box().getCenter().distanceToSqr(player.position());
+            if (d < bestDistance) {
+                bestDistance = d;
+                best = door;
+            }
+        }
+        return best;
     }
 
     static int count() {

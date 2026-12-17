@@ -23,6 +23,13 @@ public class MobGlow {
             "Tarantula Broodfather", "Sven Packmaster", "Voidgloom Seraph", "Inferno Demonlord");
     private static final List<Entity> found = new ArrayList<>();
     private static final List<Entity> bosses = new ArrayList<>();
+    // Mobs that matter in the boss fights, outlined with the starred mobs: Thorn's Spirit Bear, Scarf and his
+    // four minions, and Sadan's giants. The giants and golems themselves are found by their kind of mob, since
+    // their names float far above them
+    private static final List<String> BOSS_FIGHT = List.of("Spirit Bear", "Scarf", "Undead Warrior", "Undead Priest",
+            "Undead Mage", "Undead Archer", "Bigfoot", "L.A.S.R.", "Jolly Pink Giant", "The Diamond Giant",
+            // The Professor's four guardians on floor 3
+            "Healthy Guardian", "Reinforced Guardian", "Laser Guardian", "Chaos Guardian");
     // Dungeon mobs with a star in their name, the ones that count for score
     private static final List<Entity> starred = new ArrayList<>();
 
@@ -48,6 +55,13 @@ public class MobGlow {
                 if (!boss.isRemoved()) Glow.outline(boss, boss.getBoundingBox().inflate(0.08), bossColor, true);
             }
         });
+    }
+
+    private static boolean bossFight(String shown) {
+        String plain = ChatFormatting.stripFormatting(shown);
+        if (plain == null) return false;
+        for (String name : BOSS_FIGHT) if (plain.contains(name)) return true;
+        return false;
     }
 
     static int starredCount() {
@@ -79,10 +93,16 @@ public class MobGlow {
         boolean stars = s.starredMobs && DungeonDoors.inDungeon();
         boolean slayer = s.slayerOutline && !SlayerFx.currentQuest().isEmpty();
         if (!listed && !slayer && !stars) return;
+        if (stars) {
+            for (Entity entity : client.level.entitiesForRendering()) {
+                String type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
+                if ((type.equals("giant") || type.equals("iron_golem") || type.equals("guardian")) && entity.isAlive()) starred.add(entity);
+            }
+        }
         for (Entity entity : client.level.entitiesForRendering()) {
             if (!(entity instanceof ArmorStand stand) || stand.getCustomName() == null) continue;
             String shown = stand.getCustomName().getString();
-            if (stars && shown.indexOf('\u272F') >= 0) {
+            if (stars && (shown.indexOf('\u272F') >= 0 || bossFight(shown))) {
                 Entity mob = mobUnder(client, stand);
                 if (mob != null && !starred.contains(mob)) starred.add(mob);
                 continue;

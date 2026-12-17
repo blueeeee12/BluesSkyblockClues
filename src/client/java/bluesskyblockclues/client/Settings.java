@@ -198,6 +198,14 @@ public class Settings {
     public int pillarSeconds = 5;
     public boolean doorWither = true;
     public boolean doorBlood = true;
+    // Boxes around wither and blood keys, through walls
+    public boolean keyEsp = true;
+    // What a dungeon or Kuudra reward chest's loot is worth, against what it costs to open
+    public boolean chestProfit = true;
+    // Only the closest closed door, the one you're on your way to
+    public boolean doorCurrentOnly = true;
+    // Boxes on the Watcher's blood mobs as they fly out, and once they land
+    public boolean bloodCamp = true;
     public boolean secretRoutes = true;
     public boolean allSecrets = false;
     public boolean secretThroughWalls = true;
@@ -208,7 +216,6 @@ public class Settings {
     // Mining text that only shows on mining islands
     public Set<String> miningOnly = new HashSet<>(java.util.List.of("profit", "powder", "collections",
             "commissions", "drill", "pristine", "skymall", "fetchur"));
-    public boolean secretsOnMap = true;
     public boolean starredMobs = true;
     public boolean puzzleWater = true;
     public boolean puzzleWaterFast = false;
@@ -229,6 +236,10 @@ public class Settings {
     // A big NEXT when a dungeon room's secrets are all found
     public boolean roomDoneNext = true;
     public boolean alwaysSprint;
+    // The Room / secret text for secret routes
+    public boolean secretsHud = true;
+    // The map with teammates' heads in place of Hypixel's Spirit Leap menu
+    public boolean leapMenu = true;
     public boolean bloodTimer = true;
     public boolean mimicAlert = true;
     public boolean mimicParty = false;

@@ -130,6 +130,13 @@ public class DungeonMap {
     }
 
     private static void draw(GuiGraphicsExtractor graphics, MapItemSavedData data) {
+        int x = Hud.x("dungeonmap", graphics.guiWidth());
+        int y = Hud.y("dungeonmap", graphics.guiHeight());
+        Hud.scaled(graphics, "dungeonmap", x, y, () -> paint(graphics, data, x, y, Settings.get().dungeonMapBackground));
+    }
+
+    // The map at x, y, 128 pixels across before any scaling: rooms, then the players as arrows
+    static void paint(GuiGraphicsExtractor graphics, MapItemSavedData data, int x, int y, boolean background) {
         // A new dungeon is a new map: learn it again
         if (learnedFor != data.colors && (first == null || data.colors != learnedFor)) {
             learnedFor = data.colors;
@@ -142,31 +149,25 @@ public class DungeonMap {
             drawnHash = hash;
             drawnFrom = data.colors;
         }
-        int x = Hud.x("dungeonmap", graphics.guiWidth());
-        int y = Hud.y("dungeonmap", graphics.guiHeight());
-        Hud.scaled(graphics, "dungeonmap", x, y, () -> {
-            if (Settings.get().dungeonMapBackground) graphics.fill(x - 2, y - 2, x + SIZE + 2, y + SIZE + 2, 0xA0000000);
-            for (Rect r : rects) graphics.fill(x + r.x(), y + r.y(), x + r.x() + r.w(), y + r.y() + r.h(), r.color());
-            Minecraft mc = Minecraft.getInstance();
-            // Secrets in the rooms you've been in, each kind in its own color
-            if (Settings.get().secretsOnMap && scale > 0) {
-                for (SecretRoutes.MapSpot spot : SecretRoutes.mapSpots()) {
-                    int sx = x + (int) Math.round(scale * spot.pos().getX() + offsetX);
-                    int sy = y + (int) Math.round(scale * spot.pos().getZ() + offsetZ);
-                    if (sx < x || sy < y || sx >= x + SIZE || sy >= y + SIZE) continue;
-                    int color = SecretRoutes.kindColor(spot.kind()) & 0x00FFFFFF | (spot.done() ? 0x60000000 : 0xFF000000);
-                    graphics.fill(sx - 1, sy - 1, sx + 1, sy + 1, color);
-                }
-            }
-            // The players, as arrows pointing where they look, like a normal map
-            for (MapDecoration marker : data.getDecorations()) {
-                float px = x + marker.x() / 2f + SIZE / 2f;
-                float py = y + marker.y() / 2f + SIZE / 2f;
-                boolean you = marker.type().equals(MapDecorationTypes.FRAME);
-                float degrees = you && mc.player != null ? mc.player.getYRot() - 180 : marker.rot() * 22.5f - 180;
-                if (you && mc.player != null) learn(mc.player.getX(), mc.player.getZ(), px - x, py - y);
-                arrow(graphics, px, py, degrees, you ? 0xFF55FF55 : 0xFFFFFFFF);
-            }
-        });
+        if (background) graphics.fill(x - 2, y - 2, x + SIZE + 2, y + SIZE + 2, 0xA0000000);
+        for (Rect r : rects) graphics.fill(x + r.x(), y + r.y(), x + r.x() + r.w(), y + r.y() + r.h(), r.color());
+        Minecraft mc = Minecraft.getInstance();
+        // The players, as arrows pointing where they look, like a normal map
+        for (MapDecoration marker : data.getDecorations()) {
+            float px = x + marker.x() / 2f + SIZE / 2f;
+            float py = y + marker.y() / 2f + SIZE / 2f;
+            boolean you = marker.type().equals(MapDecorationTypes.FRAME);
+            float degrees = you && mc.player != null ? mc.player.getYRot() - 180 : marker.rot() * 22.5f - 180;
+            if (you && mc.player != null) learn(mc.player.getX(), mc.player.getZ(), px - x, py - y);
+            arrow(graphics, px, py, degrees, you ? 0xFF55FF55 : 0xFFFFFFFF);
+        }
+    }
+
+    // Where a spot in the world is on the map, in map pixels, once the map has been lined up
+    static float[] toMap(double worldX, double worldZ) {
+        if (scale <= 0) return null;
+        float mx = (float) (scale * worldX + offsetX);
+        float mz = (float) (scale * worldZ + offsetZ);
+        return mx < 0 || mz < 0 || mx >= SIZE || mz >= SIZE ? null : new float[] {mx, mz};
     }
 }

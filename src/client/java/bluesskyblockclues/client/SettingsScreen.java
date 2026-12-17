@@ -727,7 +727,6 @@ public class SettingsScreen extends Screen {
         button("Move the dagger helper", () -> "Open", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
         header("Mob highlights");
         toggle("Outline the mobs on my list", () -> s.mobGlow, () -> s.mobGlow = !s.mobGlow); swatch("mobglow");
-        toggle("Outline starred mobs in dungeons", () -> s.starredMobs, () -> s.starredMobs = !s.starredMobs); swatch("starred");
         toggle("Outlines hug the mob (corpses, skulls, slayers too)", () -> s.tightOutlines, () -> s.tightOutlines = !s.tightOutlines);
         info("Add a mob", () -> "Look at it, then use the button below (right-click it to set a key)");
         button("Add or remove mob under crosshair", () -> "Run", MobGlow::addLookedAt);
@@ -737,14 +736,21 @@ public class SettingsScreen extends Screen {
     }
 
     private void dungeons(Settings s) {
+        header("Mobs");
+        toggle("Outline starred mobs and boss fight mobs", () -> s.starredMobs, () -> s.starredMobs = !s.starredMobs); swatch("starred");
+        info("Boss fight mobs", () -> "Spirit Bear, Scarf and his minions, the giants and golems");
         header("Dungeon map");
         toggle("Show the dungeon map", () -> s.dungeonMap, () -> s.dungeonMap = !s.dungeonMap);
         toggle("Dark background", () -> s.dungeonMapBackground, () -> s.dungeonMapBackground = !s.dungeonMapBackground);
+        toggle("Spirit Leap menu on the map", () -> s.leapMenu, () -> s.leapMenu = !s.leapMenu);
         header("Doors");
         toggle("Highlight wither doors", () -> s.doorWither, () -> s.doorWither = !s.doorWither); swatch("doorWither");
         toggle("Highlight blood doors", () -> s.doorBlood, () -> s.doorBlood = !s.doorBlood); swatch("doorBlood");
+        toggle("Only the next door", () -> s.doorCurrentOnly, () -> s.doorCurrentOnly = !s.doorCurrentOnly);
+        toggle("Highlight wither and blood keys", () -> s.keyEsp, () -> s.keyEsp = !s.keyEsp);
         header("Secret routes");
         toggle("Secret routes", () -> s.secretRoutes, () -> s.secretRoutes = !s.secretRoutes); swatch("routeLine");
+        toggle("Room and secret text", () -> s.secretsHud, () -> s.secretsHud = !s.secretsHud);
         toggle("Big NEXT when a room is done", () -> s.roomDoneNext, () -> s.roomDoneNext = !s.roomDoneNext);
         toggle("Show all secrets", () -> s.allSecrets, () -> s.allSecrets = !s.allSecrets);
         toggle("Through walls", () -> s.secretThroughWalls, () -> s.secretThroughWalls = !s.secretThroughWalls);
@@ -755,7 +761,6 @@ public class SettingsScreen extends Screen {
         button("Start the room's route over", () -> "Run", SecretRoutes::restart);
         info("Loaded", () -> SecretRoutes.status().isEmpty()
                 ? SecretRoutes.roomCount() + " rooms, " + SecretRoutes.routeCount() + " routes" : SecretRoutes.status());
-        toggle("Secrets on the dungeon map", () -> s.secretsOnMap, () -> s.secretsOnMap = !s.secretsOnMap);
         colorRow("Chest", "secretChest");
         colorRow("Lever", "secretLever");
         colorRow("Wither essence", "secretEssence");
@@ -790,8 +795,12 @@ public class SettingsScreen extends Screen {
         toggle("Terminal helper", () -> s.terminals, () -> s.terminals = !s.terminals); swatch("terminal");
         toggle("Only show what to click", () -> s.terminalsOnlyNeeded, () -> s.terminalsOnlyNeeded = !s.terminalsOnlyNeeded);
         info("What it does", () -> "Colours what to click. It never clicks for you");
+        header("Reward chests");
+        toggle("Profit calculator (dungeon and Kuudra chests)", () -> s.chestProfit, () -> s.chestProfit = !s.chestProfit);
+        info("Prices", () -> "Bazaar sell price, or lowest BIN");
         header("Blood room and Mimic");
         toggle("Watcher move timer", () -> s.bloodTimer, () -> s.bloodTimer = !s.bloodTimer);
+        toggle("Blood camp helper", () -> s.bloodCamp, () -> s.bloodCamp = !s.bloodCamp); swatch("bloodMob");
         toggle("Mimic killed alert", () -> s.mimicAlert, () -> s.mimicAlert = !s.mimicAlert);
         toggle("Tell my party when the Mimic dies", () -> s.mimicParty, () -> s.mimicParty = !s.mimicParty);
         toggle("Outline trapped chests (floors 6 and 7)", () -> s.trappedChests, () -> s.trappedChests = !s.trappedChests);

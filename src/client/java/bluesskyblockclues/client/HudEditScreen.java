@@ -58,7 +58,8 @@ public class HudEditScreen extends Screen {
             case "slayer" -> List.of("Spawning: 41.2s", "Killing: 12.3s");
             case "secrets" -> List.of("Room: Altar-6", "Secret 2/6: Chest / lever");
             case "blaze" -> List.of("Hellion shield: ASHEN", "Use a Firedust, Kindlebane or Pyrochaos dagger", "In hand: ASHEN  OK");
-            case "dungeonmap" -> List.of("Dungeon map (drag, resize)", "", "", "", "", "", "", "", "", "");
+            case "dungeonmap" -> List.of("Dungeon map");
+            case "roomnext" -> List.of("");
             case "pristine" -> List.of("Pristine: 12 procs, 340 gems", "  96 procs/hr", "  210 Flawed Sapphire Gemstone");
             case "bazaar" -> List.of("Bazaar orders (2)", "Buy 160x Mithril", "DONE Sell 64x Titanium  claim it");
             case "events" -> List.of("Mining events", "Dwarven: Raffle 2m", "Hollows: 2x Powder 11m");
@@ -76,6 +77,8 @@ public class HudEditScreen extends Screen {
         if (name.equals("minimap")) return Hollows.mapPixels();
         if (name.equals("music")) return Music.WIDTH;
         if (name.equals("inventory")) return InventoryHud.WIDTH;
+        if (name.equals("dungeonmap")) return DungeonMap.SIZE;
+        if (name.equals("roomnext")) return RoomDone.WIDTH;
         return sample(name).stream().mapToInt(font::width).max().orElse(20);
     }
 
@@ -87,7 +90,9 @@ public class HudEditScreen extends Screen {
         // The commission bar makes that one a little taller than its lines
         int tall = name.equals("commissions") ? Commissions.height(SAMPLE, "Dwarven Mines") 
                 : name.equals("music") ? Music.HEIGHT
-                : name.equals("inventory") ? InventoryHud.height() : sample(name).size() * 10;
+                : name.equals("inventory") ? InventoryHud.height()
+                : name.equals("dungeonmap") ? DungeonMap.SIZE
+                : name.equals("roomnext") ? RoomDone.HEIGHT : sample(name).size() * 10;
         int h = Math.round(tall * scale);
         int x = Hud.x(name, width);
         return new int[] {x, Hud.y(name, height), w, h};
@@ -132,12 +137,27 @@ public class HudEditScreen extends Screen {
                 Hud.scaled(graphics, name, x, y, () -> Music.draw(graphics, x, y, Music.state));
             } else if (name.equals("inventory")) {
                 Hud.scaled(graphics, name, x, y, () -> InventoryHud.draw(graphics, x, y));
+            } else if (name.equals("dungeonmap")) {
+                Hud.scaled(graphics, name, x, y, () -> {
+                    graphics.fill(x, y, x + DungeonMap.SIZE, y + DungeonMap.SIZE, 0xA0000000);
+                    graphics.centeredText(font, "Dungeon map", x + DungeonMap.SIZE / 2, y + DungeonMap.SIZE / 2 - 4, 0xFFFFFFFF);
+                });
+            } else if (name.equals("roomnext")) {
+                Hud.scaled(graphics, name, x, y, () -> RoomDone.drawAt(graphics, x, y, 255));
             } else if (name.equals("minimap")) {
                 Hollows.drawMap(graphics);
             } else {
                 Hud.draw(graphics, name, sample(name));
             }
             graphics.fill(x + box[2] + 2 - HANDLE, y + box[3] - HANDLE, x + box[2] + 2, y + box[3], 0xC0FFFFFF);
+            Hud.Toggle toggle = Hud.toggle(name);
+            if (toggle != null) {
+                boolean on = toggle.on().getAsBoolean();
+                if (!on) graphics.fill(x - 2, y - 1, x + box[2] + 2, y + box[3], 0xA0202020);
+                int[] pill = pill(name);
+                graphics.fill(pill[0], pill[1], pill[0] + pill[2], pill[1] + pill[3], on ? 0xE0228833 : 0xE0883333);
+                graphics.centeredText(font, on ? "ON" : "OFF", pill[0] + pill[2] / 2, pill[1] + 2, 0xFFFFFFFF);
+            }
         }
         if (active != null) {
             int[] box = box(active);
@@ -148,8 +168,27 @@ public class HudEditScreen extends Screen {
         }
     }
 
+    // The ON / OFF switch on an element's top right corner
+    private int[] pill(String name) {
+        int[] box = box(name);
+        int w = 22;
+        return new int[] {box[0] + box[2] + 2 - w, box[1] - 1, w, 11};
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (event.button() == 0) {
+            for (String name : Hud.ELEMENTS.reversed()) {
+                Hud.Toggle toggle = Hud.toggle(name);
+                if (toggle == null) continue;
+                int[] p = pill(name);
+                if (event.x() >= p[0] && event.x() < p[0] + p[2] && event.y() >= p[1] && event.y() < p[1] + p[3]) {
+                    toggle.flip().run();
+                    Settings.save();
+                    return true;
+                }
+            }
+        }
         if (event.button() == 1) {
             String name = at(event.x(), event.y());
             if (name != null) {
@@ -191,6 +230,7 @@ public class HudEditScreen extends Screen {
             case "secrets" -> SettingsScreen.at("Dungeons", "Secret routes", this);
             case "blaze" -> SettingsScreen.at("Slayers", "Blaze", this);
             case "dungeonmap" -> SettingsScreen.at("Dungeons", "Dungeon map", this);
+            case "roomnext" -> SettingsScreen.at("Dungeons", "Secret routes", this);
             case "bazaar" -> SettingsScreen.at("Utilities", "Bazaar orders", this);
             case "splits" -> SettingsScreen.at("Locations", "Nucleus run splits", this);
             case "music" -> SettingsScreen.at("Media", "Spotify player", this);

@@ -87,7 +87,7 @@ public class SecretRoutes {
         Turn(int x, int z) { this.x = x; this.z = z; }
     }
 
-    record RoomInfo(String name, String type, List<Integer> cores, String shape) {}
+    record RoomInfo(String name, String type, List<Integer> cores, String shape, Integer secrets) {}
 
     // One secret from the full list, in the list's own numbers
     record Spot(String kind, int x, int y, int z) {}
@@ -129,6 +129,11 @@ public class SecretRoutes {
             if (!m.find()) return;
             int found = Integer.parseInt(m.group(1));
             int total = Integer.parseInt(m.group(2));
+            // Right after walking in, the action bar can still be counting the room you left
+            if (System.currentTimeMillis() - enteredAt < 1500) return;
+            // And it has to be this room's count, when the room's number of secrets is known
+            Integer expected = current.info.secrets();
+            if (expected != null && expected > 0 && total != expected) return;
             if (secretsFound >= 0 && found > secretsFound) collected(false);
             secretsFound = found;
             current.done = total > 0 && found >= total;
@@ -138,7 +143,7 @@ public class SecretRoutes {
             return InteractionResult.PASS;
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("bluesskyblockclues", "secrets"), (graphics, delta) -> {
-            if (!Settings.get().secretRoutes || Hud.editing() || current == null) return;
+            if (!Settings.get().secretRoutes || !Settings.get().secretsHud || Hud.editing() || current == null) return;
             Hud.draw(graphics, "secrets", hudLines());
         });
     }
@@ -314,7 +319,10 @@ public class SecretRoutes {
         }
     }
 
+    private static long enteredAt;
+
     private static void enter(Room room) {
+        if (current != room) enteredAt = System.currentTimeMillis();
         current = room;
         secretsFound = -1;
     }
@@ -349,21 +357,26 @@ public class SecretRoutes {
             room.turn = Turn.SOUTH;
             return;
         }
-        for (Turn turn : Turn.values()) {
-            for (long part : room.parts) {
-                BlockPos check = new BlockPos((int) (part >> 32) + turn.x, top, (int) part + turn.z);
-                if (!blue(check)) continue;
-                boolean fits = true;
-                if (room.parts.size() > 1) {
-                    for (BlockPos next : new BlockPos[] {check.north(), check.south(), check.east(), check.west()}) {
-                        Block block = Minecraft.getInstance().level.getBlockState(next).getBlock();
-                        if (block != Blocks.AIR && !blue(next)) fits = false;
+        // The blue clay is in a corner on the roof. Something sticking up in the middle of the room (like the
+        // redstone block in Quartz Knight) makes the middle taller than the roof, so look a few blocks lower too
+        for (int down = 0; down <= 8; down++) {
+            int y = top - down;
+            for (Turn turn : Turn.values()) {
+                for (long part : room.parts) {
+                    BlockPos check = new BlockPos((int) (part >> 32) + turn.x, y, (int) part + turn.z);
+                    if (!blue(check)) continue;
+                    boolean fits = true;
+                    if (room.parts.size() > 1) {
+                        for (BlockPos next : new BlockPos[] {check.north(), check.south(), check.east(), check.west()}) {
+                            Block block = Minecraft.getInstance().level.getBlockState(next).getBlock();
+                            if (block != Blocks.AIR && !blue(next)) fits = false;
+                        }
                     }
-                }
-                if (fits) {
-                    room.clay = check;
-                    room.turn = turn;
-                    return;
+                    if (fits) {
+                        room.clay = check;
+                        room.turn = turn;
+                        return;
+                    }
                 }
             }
         }
@@ -778,7 +791,7 @@ public class SecretRoutes {
 
     // Lets the test put you in a room without a real dungeon
     static void setForTest(String name, BlockPos clay, String turn) {
-        RoomInfo info = new RoomInfo(name, "PUZZLE", List.of(), "1x1");
+        RoomInfo info = new RoomInfo(name, "PUZZLE", List.of(), "1x1", null);
         Room room = new Room(info, Set.of());
         room.clay = clay;
         room.turn = Turn.valueOf(turn);
