@@ -59,6 +59,15 @@ public class Settings {
     public boolean trackerIdle = true;
     public int trackerIdleMinutes = 3;
     public boolean chatStack = true;
+    // The armor customizer's outfit: helmet, chestplate, leggings, boots, held item
+    public String[] outfitItems = new String[5];
+    public Integer[] outfitDyes = new Integer[5];
+    public int[] outfitGlint = new int[5];
+    public int[] outfitMaterials = new int[5];
+    public String[] outfitTrims = new String[5];
+    public String[] outfitTrimColors = new String[5];
+    public String heldName = "";
+    public boolean wearOutfit;
     public java.util.List<CommandBinds.Bind> commandBinds = new java.util.ArrayList<>();
     public boolean noBossBar;
     public boolean noArmorBar;

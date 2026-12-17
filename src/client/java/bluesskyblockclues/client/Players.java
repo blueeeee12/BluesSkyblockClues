@@ -35,5 +35,7 @@ public class Players {
             state.showRightPants = false;
         }
         if (me) state.scale *= s.playerSize / 100f;
+        // The armor customizer's outfit, worn on your own character
+        if (me && s.wearOutfit) Outfit.dress(entity, state);
     }
 }

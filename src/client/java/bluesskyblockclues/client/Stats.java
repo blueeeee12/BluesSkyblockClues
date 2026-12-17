@@ -171,7 +171,8 @@ public class Stats {
             values.forEach((name, value) -> {
                 if (!hidden.contains(name)) lines.add(name + ": " + format(value));
             });
-            if (values.isEmpty()) lines.add("No stats: turn on the Stats widget with /tablist");
+            // Off SkyBlock there's nothing to read, so nothing is shown
+            if (values.isEmpty() && !area.isEmpty()) lines.add("No stats: turn on the Stats widget with /tablist");
             if (!lines.isEmpty()) Hud.draw(graphics, "stats", lines);
         }
         if (s.sweepDisplay) {

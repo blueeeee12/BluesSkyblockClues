@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.11 (2026-12-17)
+
+- Armor customizer: a color picker for dyes, armor types that turn any piece into leather, chainmail, iron, gold, diamond, netherite, copper or turtle armor, trims with every pattern and color, and glint you can turn on or off. Rename your held item (with & color codes) and give it another item's look, a dye or glint. "Wear it on me" shows the outfit and the held item changes on your own character, in first and third person. Only you see any of it.
+- The stats overlay no longer shows its "No stats" line when you aren't on SkyBlock.
+
 ## 1.0.10 (2026-12-17)
 
 - When an update has downloaded, a menu shows on the title screen or pause menu with what's new, a link to the release on GitHub, Ignore, and Restart game. With Prism Launcher the game starts again by itself with the new version; with other launchers it closes so you can start it again.
