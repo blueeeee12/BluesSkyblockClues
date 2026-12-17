@@ -82,6 +82,8 @@ public class BluesSkyblockCluesClient implements ClientModInitializer {
         SlayerFx.init();
         DungeonDoors.init();
         SecretRoutes.init();
+        RoomDone.init();
+        AlwaysSprint.init();
         Puzzles.init();
         DungeonExtras.init();
         DungeonMap.init();

@@ -40,6 +40,7 @@ public class Hotkeys {
         toggle("Show all secrets", () -> Settings.get().allSecrets, () -> Settings.get().allSecrets = !Settings.get().allSecrets);
         toggle("Puzzle solvers", () -> Settings.get().puzzles, () -> Settings.get().puzzles = !Settings.get().puzzles);
         toggle("Sven real boss finder", () -> Settings.get().svenSolver, () -> Settings.get().svenSolver = !Settings.get().svenSolver);
+        toggle("Always sprint", () -> Settings.get().alwaysSprint, () -> Settings.get().alwaysSprint = !Settings.get().alwaysSprint);
         toggle("No weather", () -> Settings.get().noWeather, () -> Settings.get().noWeather = !Settings.get().noWeather);
         toggle("Fishing tracker", () -> Settings.get().fishing, () -> Settings.get().fishing = !Settings.get().fishing);
         toggle("Foraging tracker", () -> Settings.get().foraging, () -> Settings.get().foraging = !Settings.get().foraging);

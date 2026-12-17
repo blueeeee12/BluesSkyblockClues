@@ -745,6 +745,7 @@ public class SettingsScreen extends Screen {
         toggle("Highlight blood doors", () -> s.doorBlood, () -> s.doorBlood = !s.doorBlood); swatch("doorBlood");
         header("Secret routes");
         toggle("Secret routes", () -> s.secretRoutes, () -> s.secretRoutes = !s.secretRoutes); swatch("routeLine");
+        toggle("Big NEXT when a room is done", () -> s.roomDoneNext, () -> s.roomDoneNext = !s.roomDoneNext);
         toggle("Show all secrets", () -> s.allSecrets, () -> s.allSecrets = !s.allSecrets);
         toggle("Through walls", () -> s.secretThroughWalls, () -> s.secretThroughWalls = !s.secretThroughWalls);
         button("Route set", () -> SecretRoutes.FILE_NAMES[Math.floorMod(s.secretRouteFile, SecretRoutes.FILES.length)],
@@ -787,6 +788,7 @@ public class SettingsScreen extends Screen {
         info("Solvers by", () -> "Odin and Skyblocker");
         header("Floor 7 terminals");
         toggle("Terminal helper", () -> s.terminals, () -> s.terminals = !s.terminals); swatch("terminal");
+        toggle("Only show what to click", () -> s.terminalsOnlyNeeded, () -> s.terminalsOnlyNeeded = !s.terminalsOnlyNeeded);
         info("What it does", () -> "Colours what to click. It never clicks for you");
         header("Blood room and Mimic");
         toggle("Watcher move timer", () -> s.bloodTimer, () -> s.bloodTimer = !s.bloodTimer);
@@ -848,6 +850,7 @@ public class SettingsScreen extends Screen {
         header("Your screen");
         toggle("Hide fire on screen", () -> s.noFire, () -> s.noFire = !s.noFire);
         toggle("No weather (rain, snow and thunder)", () -> s.noWeather, () -> s.noWeather = !s.noWeather);
+        toggle("Always sprint", () -> s.alwaysSprint, () -> s.alwaysSprint = !s.alwaysSprint);
         toggle("Hide nausea", () -> s.noNausea, () -> s.noNausea = !s.noNausea);
         toggle("Hide screen overlays", () -> s.noOverlays, () -> s.noOverlays = !s.noOverlays);
         header("Minecraft HUD");

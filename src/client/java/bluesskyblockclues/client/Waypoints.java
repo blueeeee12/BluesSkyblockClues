@@ -241,41 +241,48 @@ public class Waypoints {
 
     public static void paste(String name) {
         String clipboard = Minecraft.getInstance().keyboardHandler.getClipboard();
+        if (clipboard == null || clipboard.isBlank()) {
+            say("The clipboard is empty. Copy a waypoint export first");
+            return;
+        }
         if (WaypointerCodes.isCode(clipboard)) {
             pasteWaypointer(clipboard, name);
             return;
         }
+        WaypointerCodes.Imported imported;
         try {
-            Point[] points = new Gson().fromJson(clipboard, Point[].class);
-            List<Point> imported = new ArrayList<>(Arrays.asList(points));
-            create(name);
-            selectedRoute().points = imported;
-            save();
-            say("Imported " + imported.size() + " waypoints");
-        } catch (Exception e) {
-            say("The clipboard doesn't contain a route");
+            imported = WaypointerCodes.readAny(clipboard, Stats.area());
+        } catch (RuntimeException e) {
+            System.out.println("[BluesSkyblockClues] Waypoint import failed: " + e.getMessage());
+            say("Couldn't read the clipboard as waypoints. It takes exports from Skytils, Skyblocker, SkyHanni, "
+                    + "Coleweight, Soopy, Firmament, Odin and Waypointer. Make sure you copied all of it");
+            return;
         }
+        add(imported.routes(), name, imported.from());
     }
 
     private static void pasteWaypointer(String code, String name) {
         try {
-            List<Route> imported = WaypointerCodes.read(code, Stats.area());
-            if (imported.isEmpty()) {
-                say("That code has no waypoints in it");
-                return;
-            }
-            // A typed name replaces the code's own
-            if (!name.isBlank() && imported.size() == 1) imported.get(0).name = name.trim();
-            selected = routes.size();
-            routes.addAll(imported);
-            save();
-            int points = imported.stream().mapToInt(r -> r.points.size()).sum();
-            say("Imported " + (imported.size() == 1 ? imported.get(0).name : imported.size() + " routes")
-                    + " with " + points + " waypoints");
+            add(WaypointerCodes.read(code, Stats.area()), name, "Waypointer");
         } catch (RuntimeException e) {
             e.printStackTrace();
             say("Couldn't read that Waypointer code. Make sure you copied all of it");
         }
+    }
+
+    private static void add(List<Route> imported, String name, String from) {
+        if (imported.isEmpty()) {
+            say("That export has no waypoints in it");
+            return;
+        }
+        // A typed name replaces the export's own
+        if (!name.isBlank() && imported.size() == 1) imported.get(0).name = name.trim();
+        selected = routes.size();
+        routes.addAll(imported);
+        save();
+        int points = imported.stream().mapToInt(r -> r.points.size()).sum();
+        say("Imported " + (imported.size() == 1 ? imported.get(0).name : imported.size() + " routes")
+                + " with " + points + " waypoints from " + from);
     }
 
     private static Path file(String name) {

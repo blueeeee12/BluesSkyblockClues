@@ -14,6 +14,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 // Draws padlocks and search highlights with the slot, so tooltips stay on top of them
 @Mixin(AbstractContainerScreen.class)
 public class SlotOverlayMixin {
+    // Terminal slots you don't need are skipped, item, count and all
+    @Inject(method = "extractSlot", at = @At("HEAD"), cancellable = true)
+    private void bluesskyblockclues$hide(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY,
+            CallbackInfo ci) {
+        if (bluesskyblockclues.client.Terminals.hides(slot)) ci.cancel();
+    }
+
     @Inject(method = "extractSlot", at = @At("RETURN"))
     private void bluesskyblockclues$overlay(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY,
             CallbackInfo ci) {

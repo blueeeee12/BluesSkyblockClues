@@ -2,6 +2,12 @@
 
 ## 1.0.11 (2026-12-17)
 
+- Importing routes works with waypoint exports from Skytils, Skyblocker, SkyHanni, Coleweight, Soopy, Firmament and Odin again, not just Waypointer codes and plain lists. It also works when the export was copied along with a chat message, and it says which mod the export came from.
+- The recipe menu has a Supercraft button for any item with a crafting recipe. It opens Hypixel's own recipe menu for that item (/viewrecipe), where you can supercraft it.
+- Item tooltips show over the inventory buttons instead of under them. The command shown when you hover a button is now a normal tooltip too.
+- Always sprint (General, and a hotkey): you sprint whenever you walk forward.
+- The terminal helper only shows what you need to click: everything else in the terminal is hidden, and Click in order shows just the next pane. In Melody it shows only the column marker and the button to click, which says NOW when it's time. Turn this off with 'Only show what to click' to see everything again.
+- A big NEXT shows in the middle of your screen when you find the last secret in a dungeon room (Dungeons, under Secret routes).
 - Armor customizer looks now belong to each item (by its SkyBlock id), so every armor set and weapon keeps its own look and switching sets in your wardrobe switches looks, with no trip to the menu. Things without an id, and empty slots, use a look for the slot. Your old outfit carries over as slot looks.
 - Rename any item you wear or hold. A name editor has bold, italic, underline, strikethrough, scrambled text, an animated rainbow (&z), the 16 colors, any hex color (&#ff8800) and a palette of symbols, with a live preview. The name shows in the item's tooltip and above your hotbar.
 - Armor customizer: a color picker for dyes, armor types that turn any piece into leather, chainmail, iron, gold, diamond, netherite, copper or turtle armor, trims with every pattern and color, and glint you can turn on or off. Rename your held item (with & color codes) and give it another item's look, a dye or glint. "Wear it on me" shows the outfit and the held item changes on your own character, in first and third person. Only you see any of it.

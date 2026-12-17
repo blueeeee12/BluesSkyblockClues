@@ -34,11 +34,13 @@ public class Terminals {
     private static long lastFrame;
     private static DyeColor rubixGoal;
     private static Map<Integer, Mark> marks = Map.of();
+    // How many slots the open terminal uses, 0 when it isn't a terminal
+    private static int area;
 
-    public static void drawSlot(GuiGraphicsExtractor graphics, Slot slot) {
-        if (!Settings.get().terminals) return;
-        if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> screen)) return;
-        if (slot.container instanceof Inventory) return;
+    // Works out the marks for the open terminal, at most every 50 ms
+    private static AbstractContainerScreen<?> refresh() {
+        if (!Settings.get().terminals) return null;
+        if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> screen)) return null;
         long frame = System.nanoTime() / 50_000_000L;
         if (screen != lastScreen || frame != lastFrame) {
             if (screen != lastScreen) rubixGoal = null;
@@ -46,6 +48,22 @@ public class Terminals {
             lastFrame = frame;
             marks = solve(screen.getTitle().getString(), screen.getMenu().slots);
         }
+        return screen;
+    }
+
+    // A terminal slot you don't need to click isn't drawn at all, so only what to click shows
+    public static boolean hides(Slot slot) {
+        if (!Settings.get().terminalsOnlyNeeded || slot.container instanceof Inventory) return false;
+        AbstractContainerScreen<?> screen = refresh();
+        if (screen == null || area == 0) return false;
+        int index = screen.getMenu().slots.indexOf(slot);
+        return index >= 0 && index < area && !marks.containsKey(index);
+    }
+
+    public static void drawSlot(GuiGraphicsExtractor graphics, Slot slot) {
+        if (slot.container instanceof Inventory) return;
+        AbstractContainerScreen<?> screen = refresh();
+        if (screen == null) return;
         Mark mark = marks.get(screen.getMenu().slots.indexOf(slot));
         if (mark == null) return;
         graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, mark.color);
@@ -59,7 +77,9 @@ public class Terminals {
         int size = title.equals("Correct all the panes!") || title.equals("Change all to same color!")
                 || STARTS.matcher(title).matches() ? 45 : title.equals("Click in order!") ? 36
                 : SELECT.matcher(title).matches() || title.equals("Click the button on time!") ? 54 : 0;
+        area = 0;
         if (size == 0 || all.size() < size) return Map.of();
+        area = size - 9;
         List<ItemStack> items = new ArrayList<>();
         for (int i = 0; i < size - 9; i++) items.add(all.get(i).getItem());
         Map<Integer, Mark> out = new HashMap<>();
@@ -72,7 +92,7 @@ public class Terminals {
             for (int i = 0; i < items.size(); i++) if (items.get(i).is(Items.STAINED_GLASS_PANE.pick(DyeColor.RED))) red.add(i);
             red.sort((a, b) -> Integer.compare(items.get(a).getCount(), items.get(b).getCount()));
             int[] shades = {good, 0xB0FFAA00, 0xB0FF5555};
-            for (int k = 0; k < red.size() && k < 3; k++) {
+            for (int k = 0; k < red.size() && k < (Settings.get().terminalsOnlyNeeded ? 1 : 3); k++) {
                 out.put(red.get(k), new Mark(shades[k], String.valueOf(items.get(red.get(k)).getCount())));
             }
         } else if (title.equals("Change all to same color!")) {
@@ -93,13 +113,23 @@ public class Terminals {
             rubixClicks(rubixGoal, panes).forEach((slot, clicks) -> out.put(slot, new Mark(clicks > 0 ? good : 0xB05555FF,
                     clicks > 0 ? String.valueOf(clicks) : clicks + "")));
         } else if (title.equals("Click the button on time!")) {
+            // Melody: the magenta pane in the top row says which column, a lime pane moves along one row,
+            // and that row's button (in column 7) is the place to click when the lime pane reaches the column
             int magenta = -1, green = -1;
-            for (int i = 0; i < items.size(); i++) {
-                if (magenta < 0 && items.get(i).is(Items.STAINED_GLASS_PANE.pick(DyeColor.MAGENTA))) magenta = i;
-                if (items.get(i).is(Items.STAINED_GLASS_PANE.pick(DyeColor.LIME))) green = i;
+            for (int i = 0; i < 9 && i < items.size(); i++) {
+                if (items.get(i).is(Items.STAINED_GLASS_PANE.pick(DyeColor.MAGENTA))) magenta = i;
+            }
+            for (int i = 9; i < items.size(); i++) {
+                if (i % 9 < 7 && items.get(i).is(Items.STAINED_GLASS_PANE.pick(DyeColor.LIME))) green = i;
             }
             if (magenta >= 0) out.put(magenta, new Mark(0xB0FF55FF, null));
-            if (green >= 0) out.put(green, new Mark(green % 9 == magenta % 9 ? good : 0xB0FFFFFF, green % 9 == magenta % 9 ? "NOW" : null));
+            if (green >= 0) {
+                boolean now = green % 9 == magenta % 9;
+                int button = green / 9 * 9 + 7;
+                out.put(button, new Mark(now ? good : 0xB0555555, now ? "NOW" : null));
+                // The moving pane, so you can see it coming, unless only the click spot is wanted
+                if (!Settings.get().terminalsOnlyNeeded) out.put(green, new Mark(0xB0FFFFFF, null));
+            }
         } else {
             Matcher starts = STARTS.matcher(title);
             Matcher select = SELECT.matcher(title);

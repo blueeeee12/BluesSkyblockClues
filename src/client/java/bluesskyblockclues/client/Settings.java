@@ -224,6 +224,11 @@ public class Settings {
     public boolean puzzleTpMaze = true;
     public boolean puzzleTicTacToe = true;
     public boolean terminals = true;
+    // Covers everything in a terminal except what you need to click
+    public boolean terminalsOnlyNeeded = true;
+    // A big NEXT when a dungeon room's secrets are all found
+    public boolean roomDoneNext = true;
+    public boolean alwaysSprint;
     public boolean bloodTimer = true;
     public boolean mimicAlert = true;
     public boolean mimicParty = false;

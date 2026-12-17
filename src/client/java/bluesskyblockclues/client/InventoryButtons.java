@@ -36,7 +36,8 @@ public class InventoryButtons {
             if (!(screen instanceof AbstractContainerScreen<?> inventory)) return;
             if (client.player == null || client.player.isCreative()) return;
 
-            ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) ->
+            // Drawn with the background, so item tooltips go over the buttons
+            ScreenEvents.afterBackground(screen).register((s, graphics, mouseX, mouseY, delta) ->
                     draw(inventory, graphics, mouseX, mouseY));
 
             ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
@@ -97,10 +98,9 @@ public class InventoryButtons {
 
         int hovered = buttonAt(screen, mouseX, mouseY);
         if (hovered != -1 && !buttons[hovered].command.isBlank()) {
-            var font = Minecraft.getInstance().font;
-            String text = buttons[hovered].command;
-            graphics.fill(mouseX + 8, mouseY - 12, mouseX + 14 + font.width(text), mouseY + 2, 0xF0100010);
-            graphics.text(font, text, mouseX + 11, mouseY - 9, 0xFFFFFFFF, true);
+            // A real tooltip, so it goes over everything like other tooltips do
+            graphics.setTooltipForNextFrame(Minecraft.getInstance().font,
+                    net.minecraft.network.chat.Component.literal(buttons[hovered].command), mouseX, mouseY);
         }
     }
 

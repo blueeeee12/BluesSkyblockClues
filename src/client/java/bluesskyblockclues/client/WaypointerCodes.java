@@ -3,6 +3,7 @@ package bluesskyblockclues.client;
 import bluesskyblockclues.client.waypointer.codec.RouteLibraryMetadata;
 import bluesskyblockclues.client.waypointer.codec.V11Codec;
 import bluesskyblockclues.client.waypointer.codec.WaypointCodec;
+import bluesskyblockclues.client.waypointer.codec.WaypointImporter;
 import bluesskyblockclues.client.waypointer.core.Waypoint;
 import bluesskyblockclues.client.waypointer.core.WaypointGroup;
 import bluesskyblockclues.client.waypointer.core.Zone;
@@ -20,8 +21,54 @@ public class WaypointerCodes {
     // One code can hold several routes. Point names, colours and styles aren't kept
     static List<Waypoints.Route> read(String text, String area) {
         String code = text.substring(text.indexOf(WaypointCodec.MAGIC)).trim();
+        return routes(WaypointCodec.decodeFull(code).groups(), area);
+    }
+
+    // Anything the Waypointer importer knows: Skytils, Skyblocker, SkyHanni, Coleweight, Soopy,
+    // Firmament, Odin and plain JSON. The second value is the mod it came from
+    static Imported readAny(String text, String area) {
+        WaypointImporter.ImportResult result;
+        try {
+            result = WaypointImporter.importAny(text);
+        } catch (RuntimeException first) {
+            // Copied together with a chat message: start at the export itself
+            result = null;
+            for (String start : new String[] {"<Skytils-Waypoint-Data>", "[Skyblocker-", "[Skyblocker::", "[{", "{"}) {
+                int at = text.indexOf(start);
+                if (at <= 0) continue;
+                try {
+                    result = WaypointImporter.importAny(text.substring(at));
+                    break;
+                } catch (RuntimeException ignored) {
+                }
+            }
+            if (result == null) throw first;
+        }
+        List<Waypoints.Route> routes = routes(result.groups(), area);
+        if (!result.label().isBlank() && routes.size() == 1) routes.get(0).name = result.label();
+        return new Imported(routes, source(result.source()));
+    }
+
+    record Imported(List<Waypoints.Route> routes, String from) {}
+
+    private static String source(WaypointImporter.Source source) {
+        return switch (source) {
+            case WAYPOINTER -> "Waypointer";
+            case SKYBLOCKER -> "Skyblocker";
+            case SKYTILS -> "Skytils";
+            case SKYHANNI, COLEWEIGHT -> "SkyHanni/Coleweight";
+            case SOOPY -> "Soopy";
+            case FIRMAMENT -> "Firmament";
+            case ODIN -> "Odin";
+            case CHUNKLOGGER -> "ChunkLogger";
+            case SKYSOFT -> "Skysoft";
+            default -> "JSON";
+        };
+    }
+
+    private static List<Waypoints.Route> routes(List<WaypointGroup> groups, String area) {
         List<Waypoints.Route> routes = new ArrayList<>();
-        for (WaypointGroup group : WaypointCodec.decodeFull(code).groups()) {
+        for (WaypointGroup group : groups) {
             Waypoints.Route route = new Waypoints.Route();
             route.name = group.name();
             route.island = island(group.zoneId(), area);

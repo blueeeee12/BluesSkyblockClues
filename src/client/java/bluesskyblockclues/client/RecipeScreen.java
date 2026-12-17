@@ -534,8 +534,19 @@ public class RecipeScreen extends Screen {
         Ui.card(g, x + 8, y + 7, 20, 20, true);
         g.item(icon(item), x + 10, y + 9);
         boolean favorite = s.recipeFavorites.contains(item.id());
-        g.text(font, font.plainSubstrByWidth(item.name(), w - 120), x + 33, y + 8, color(item), true);
-        g.text(font, font.plainSubstrByWidth(subtitle(item), w - 120), x + 33, y + 19, 0xFF8A8A8A, false);
+        // Hypixel's own recipe menu for the item, which has its Supercraft button
+        boolean craftable = item.g() != null && !item.g().isEmpty();
+        int nameRoom = w - 120 - (craftable ? 76 : 0);
+        g.text(font, font.plainSubstrByWidth(item.name(), nameRoom), x + 33, y + 8, color(item), true);
+        g.text(font, font.plainSubstrByWidth(subtitle(item), nameRoom), x + 33, y + 19, 0xFF8A8A8A, false);
+        if (craftable) {
+            button(g, x + w - 148, y + 9, 68, 14, "Supercraft", false, () -> command("viewrecipe " + item.id()));
+            if (mouseX >= x + w - 148 && mouseX < x + w - 80 && mouseY >= y + 9 && mouseY < y + 23) {
+                tip = List.of(Component.literal("Opens Hypixel's recipe for this item (/viewrecipe " + item.id() + ")"),
+                        Component.literal("Click Supercraft there to craft it from your sacks and inventory")
+                                .withStyle(net.minecraft.ChatFormatting.GRAY));
+            }
+        }
         button(g, x + w - 40, y + 9, 16, 14, "\u2764", favorite, () -> favorite(item.id()));
         button(g, x + w - 58, y + 9, 16, 14, ">", false, this::goForward);
         button(g, x + w - 76, y + 9, 16, 14, "<", false, this::goBack);
