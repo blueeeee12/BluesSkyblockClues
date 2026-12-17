@@ -17,7 +17,9 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 import java.util.zip.ZipFile;
@@ -47,6 +49,13 @@ public class Updater {
     private static volatile Path downloaded;
     private static volatile boolean checking;
     private static volatile boolean asked;
+    // A finished download waiting to be shown in its own menu: the version, its release page and notes
+    static volatile String readyVersion;
+    static volatile String readyPage;
+    static volatile String readyNotes = "";
+    private static volatile boolean shown;
+    // The command that starts the game again once the update is in, or null to just close
+    private static volatile List<String> relaunch;
 
     // The mod's jar from before it was renamed, if it's still in the mods folder
     private static Path oldJar;
@@ -61,6 +70,7 @@ public class Updater {
             Runtime.getRuntime().addShutdownHook(new Thread(Updater::removeOld, "bluesskyblockclues-remove-old"));
         }
         ClientTickEvents.END_CLIENT_TICK.register(Updater::tell);
+        ClientTickEvents.END_CLIENT_TICK.register(Updater::offer);
         if (Settings.get().autoUpdate) check();
     }
 
@@ -68,6 +78,48 @@ public class Updater {
         if (message == null || client.player == null) return;
         client.gui.hud.getChat().addClientSystemMessage(Component.literal("[BluesSkyblockClues] " + message));
         message = null;
+    }
+
+    // Once the update is downloaded, the next time you're on the title screen or the pause menu
+    private static void offer(Minecraft client) {
+        if (readyVersion == null || shown) return;
+        var screen = client.gui.screen();
+        if (screen instanceof net.minecraft.client.gui.screens.TitleScreen
+                || screen instanceof net.minecraft.client.gui.screens.PauseScreen) {
+            shown = true;
+            client.gui.setScreen(new UpdateScreen(screen));
+        }
+    }
+
+    // Closes the game so the update goes in, and starts it again when the launcher allows that
+    static void restart() {
+        asked = true;
+        relaunch = relaunchCommand();
+        Minecraft.getInstance().stop();
+    }
+
+    static boolean canRestart() {
+        return relaunchCommand() != null;
+    }
+
+    // Prism Launcher (and MultiMC, which it comes from) can start an instance by its folder name. Other
+    // launchers have no way to be asked, so the game just closes
+    private static List<String> relaunchCommand() {
+        try {
+            String launcher = ProcessHandle.current().parent().flatMap(p -> p.info().command()).orElse("");
+            String name = Path.of(launcher.isEmpty() ? "x" : launcher).getFileName().toString().toLowerCase();
+            if (!(name.startsWith("prismlauncher") || name.startsWith("multimc") || name.startsWith("polymc"))) return null;
+            String instance = System.getenv("INST_ID");
+            if (instance == null || instance.isBlank()) {
+                Path game = FabricLoader.getInstance().getGameDir().toAbsolutePath().normalize();
+                String folder = game.getFileName().toString();
+                if (!folder.equals("minecraft") && !folder.equals(".minecraft")) return null;
+                instance = game.getParent().getFileName().toString();
+            }
+            return List.of(launcher, "--launch", instance);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     static String version() {
@@ -160,8 +212,10 @@ public class Updater {
                 Path ready = folder().resolve("update.jar");
                 Files.move(part, ready, StandardCopyOption.REPLACE_EXISTING);
                 downloaded = ready;
-                String what = newer == 0 ? "A fix for " + latest : "Version " + latest;
-                message = what + " downloaded. It installs when you close Minecraft.";
+                readyPage = release.has("html_url") ? release.get("html_url").getAsString()
+                        : "https://github.com/" + REPOS[0] + "/releases";
+                readyNotes = release.has("body") && !release.get("body").isJsonNull() ? release.get("body").getAsString() : "";
+                readyVersion = newer == 0 ? latest + " (a fix)" : latest;
                 return latest + (newer == 0 ? " fix" : "") + " installs on exit";
             }
             return newer == 0 ? "Up to date" : latest + " has no usable jar";
@@ -241,9 +295,13 @@ public class Updater {
         Path java = Path.of(System.getProperty("java.home"), "bin", windows ? "javaw.exe" : "java");
         Path classes = folder().resolve("installer");
         try {
-            new ProcessBuilder(java.toString(), "-cp", classes.toString(), "bluesskyblockclues.client.UpdateInstaller",
+            List<String> command = new ArrayList<>(List.of(java.toString(), "-cp",
+                    classes.toString(), "bluesskyblockclues.client.UpdateInstaller",
                     String.valueOf(ProcessHandle.current().pid()), downloaded.toAbsolutePath().toString(),
-                    installed.toAbsolutePath().toString())
+                    installed.toAbsolutePath().toString()));
+            // After the jar is swapped, the installer starts the game again
+            if (relaunch != null) command.addAll(relaunch);
+            new ProcessBuilder(command)
                     .directory(classes.toFile())
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                     .redirectError(ProcessBuilder.Redirect.DISCARD)

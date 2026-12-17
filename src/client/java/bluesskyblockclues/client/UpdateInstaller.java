@@ -27,7 +27,10 @@ public class UpdateInstaller {
         Path update = Path.of(args[1]);
         Path installed = Path.of(args[2]);
         // Someone who has taken the mod out doesn't want it put back
-        if (!Files.exists(installed) || !Files.exists(update)) return;
+        if (!Files.exists(installed) || !Files.exists(update)) {
+            relaunch(args);
+            return;
+        }
         Path part = installed.resolveSibling(installed.getFileName() + ".tmp");
         // Windows can hold on to the old jar for a moment
         for (int attempt = 0; attempt < 60; attempt++) {
@@ -36,11 +39,26 @@ public class UpdateInstaller {
                 Files.copy(update, part, StandardCopyOption.REPLACE_EXISTING);
                 Files.move(part, installed, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
                 Files.delete(update);
+                relaunch(args);
                 return;
             } catch (IOException e) {
                 Thread.sleep(1000);
             }
         }
         Files.deleteIfExists(part);
+        relaunch(args);
+    }
+
+    // "Restart game" in the update menu passes the launcher's command after the usual three
+    private static void relaunch(String[] args) {
+        if (args.length <= 3) return;
+        try {
+            new ProcessBuilder(java.util.Arrays.copyOfRange(args, 3, args.length))
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
+                    .start();
+        } catch (IOException e) {
+            // The player starts it again themselves
+        }
     }
 }

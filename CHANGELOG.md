@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.10 (2026-12-17)
+
+- When an update has downloaded, a menu shows on the title screen or pause menu with what's new, a link to the release on GitHub, Ignore, and Restart game. With Prism Launcher the game starts again by itself with the new version; with other launchers it closes so you can start it again.
+
 ## 1.0.9 (2026-12-17)
 
 - Fixed a crash from the recipe menu's Auction House page.
