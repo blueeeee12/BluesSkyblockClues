@@ -49,7 +49,7 @@ public class MiningHelpers {
 
     private static void findOrbs(Minecraft client) {
         orbs.clear();
-        if (client.level == null || !Settings.get().orbRadius) return;
+        if (client.level == null || !Settings.get().orbRadius || !Stats.miningIsland()) return;
         for (Entity entity : client.level.entitiesForRendering()) {
             if (!(entity instanceof ArmorStand) || !entity.hasCustomName()) continue;
             String name = ChatFormatting.stripFormatting(entity.getCustomName().getString());

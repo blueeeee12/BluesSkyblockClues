@@ -41,14 +41,25 @@ public class Markers {
     }
 
     // The scoreboard on the right, without colour codes
+    // Several features read it, so it's worked out at most once every 50 ms and each gets a copy
+    private static List<String> sidebar = List.of();
+    private static Object sidebarLevel;
+    private static long sidebarAt;
+
     public static List<String> sidebar() {
-        List<String> lines = new ArrayList<>();
         var level = Minecraft.getInstance().level;
-        if (level == null) return lines;
-        for (PlayerTeam team : level.getScoreboard().getPlayerTeams()) {
-            lines.add(ChatFormatting.stripFormatting(
-                    team.getPlayerPrefix().getString() + team.getPlayerSuffix().getString()));
+        if (level == null) return new ArrayList<>();
+        long now = System.nanoTime();
+        if (level != sidebarLevel || now - sidebarAt > 50_000_000) {
+            List<String> lines = new ArrayList<>();
+            for (PlayerTeam team : level.getScoreboard().getPlayerTeams()) {
+                lines.add(ChatFormatting.stripFormatting(
+                        team.getPlayerPrefix().getString() + team.getPlayerSuffix().getString()));
+            }
+            sidebar = lines;
+            sidebarLevel = level;
+            sidebarAt = now;
         }
-        return lines;
+        return new ArrayList<>(sidebar);
     }
 }

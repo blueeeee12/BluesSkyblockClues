@@ -1,4 +1,4 @@
-# Picture in picture for the bluesskyblockclues mod: opens a site in its own small Firefox, Brave, Chrome or Edge window and
+# Picture in picture for the bluesskyblockclues mod: opens a site in a small window of your own browser and
 # keeps it on top of the game. Commands come in on its input; it ends when the input closes.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
@@ -45,6 +45,8 @@ $NOT_TOPMOST = [IntPtr](-2)
 $window = [IntPtr]::Zero
 
 function BrowserPath($choice) {
+    # The mod sends your own browser first
+    if ($script:own -and (Test-Path $script:own)) { return $script:own }
     $folders = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA)
     $find = { param($tail) $folders | ForEach-Object { "$_\$tail" } | Where-Object { Test-Path $_ } }
     $firefox = @(& $find 'Mozilla Firefox\firefox.exe')
@@ -126,6 +128,7 @@ function PlayPause {
 function Run($line) {
     $name, $rest = $line.Split(' ', 2)
     switch ($name) {
+        'browser' { $script:own = $rest }
         'open' { $choice, $size, $corner, $url = $rest.Split(' ', 4); Open-Video $choice $size $corner $url }
         'place' { if (Alive) { $size, $corner = $rest.Split(' '); Place $size $corner } }
         'toggle' {

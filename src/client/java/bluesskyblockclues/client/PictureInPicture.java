@@ -19,10 +19,9 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
-// Picture in picture. Normally the video is drawn inside the game (GameVideo). Firefox can't do
-// that, so picking it, or setting "Show in" to a window, gives a real window kept on top.
+// Picture in picture, in your own browser. Normally the video is drawn inside the game (GameVideo). When your
+// browser can't do that (Firefox), or "Show in" is set to a window, it's a real window kept on top.
 public class PictureInPicture {
-    public static final String[] BROWSERS = {"Automatic", "Firefox", "Brave", "Chrome", "Edge"};
     public static final String[] SIZES = {"Small", "Medium", "Large"};
     public static final String[] CORNERS = {"Top left", "Top right", "Bottom left", "Bottom right"};
 
@@ -32,6 +31,8 @@ public class PictureInPicture {
     static volatile String status = "";
 
     static void init() {
+        // Find your browser now, so it's known before the first video
+        Browser.find();
         // Closing its input lets the script unpin the video and end
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             if (input != null) input.close();
@@ -111,13 +112,13 @@ public class PictureInPicture {
 
     static boolean inGame() {
         Settings s = Settings.get();
-        return s.pipInGame && s.pipBrowser != 1 && GameVideo.browserPath(s.pipBrowser) != null;
+        return s.pipInGame && GameVideo.browserPath() != null;
     }
 
     // A normal window on the video browser's profile, for signing in once
     public static void signIn() {
         if (!inGame()) {
-            say("Signing in here is for the in-game video (Brave, Chrome or Edge).");
+            say("Signing in here is for the in-game video, which needs Brave, Chrome or Edge as your default browser.");
             return;
         }
         String link = Settings.get().pipLast;
@@ -138,7 +139,9 @@ public class PictureInPicture {
             return;
         }
         GameVideo.close();
-        send("open " + s.pipBrowser + " " + s.pipSize + " " + s.pipCorner + " " + link, true);
+        java.nio.file.Path own = Browser.own();
+        if (own != null) send("browser " + own, true);
+        send("open 0 " + s.pipSize + " " + s.pipCorner + " " + link, true);
     }
 
     // The hotkey: close the video, or bring back the last one

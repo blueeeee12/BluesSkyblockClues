@@ -24,11 +24,12 @@ import net.minecraft.network.chat.Component;
 public class SettingsScreen extends Screen {
     private static final String[] TABS = {"Slayers", "Dungeons",
             "Tools", "Trackers", "Scatha", "Locations", "Routes",
+            "Fishing", "Foraging",
             "Utilities", "Inventory", "Chat & sound", "HUD", "Media", "Performance", "Menu",
             "Visuals", "Cosmetics", "Crosshair", "Viewmodel"};
     // Sidebar headings, and the first tab under each
-    private static final String[] GROUPS = {"COMBAT", "MINING", "GENERAL", "LOOKS"};
-    private static final int[] GROUP_STARTS = {0, 2, 7, 14};
+    private static final String[] GROUPS = {"COMBAT", "MINING", "FISHING", "FORAGING", "GENERAL", "LOOKS"};
+    private static final int[] GROUP_STARTS = {0, 2, 7, 8, 9, 16};
     private static final int VIEWMODEL = java.util.Arrays.asList(TABS).indexOf("Viewmodel");
     private static final String[] STYLES = {"Outline", "Filled", "Both"};
     private static final int SIDE = 88;
@@ -438,6 +439,8 @@ public class SettingsScreen extends Screen {
             case "Tools" -> tools(s);
             case "Trackers" -> trackers(s);
             case "Scatha" -> scathaTab(s);
+            case "Fishing" -> fishingTab(s);
+            case "Foraging" -> foragingTab(s);
             case "Locations" -> locations(s);
             case "Routes" -> routes(s);
             case "Utilities" -> utilities(s);
@@ -507,6 +510,10 @@ public class SettingsScreen extends Screen {
     }
 
     private void trackers(Settings s) {
+        header("Every tracker");
+        toggle("Show time spent", () -> s.trackerTime, () -> s.trackerTime = !s.trackerTime);
+        toggle("Pause when idle", () -> s.trackerIdle, () -> s.trackerIdle = !s.trackerIdle);
+        slider("Idle after (minutes)", 1, 15, () -> s.trackerIdleMinutes, v -> s.trackerIdleMinutes = v);
         header("Profit tracker");
         toggle("Enabled", () -> s.profit, () -> s.profit = !s.profit); swatch("profit");
         miningOnly("Only on mining islands", "profit");
@@ -565,6 +572,33 @@ public class SettingsScreen extends Screen {
         toggle("Show on every island", () -> s.kingEverywhere, () -> s.kingEverywhere = !s.kingEverywhere);
         button("Current king", () -> "Mark visited", KingTracker::markCurrent);
         button("Visited kings", () -> "Reset", KingTracker::reset);
+    }
+
+    private void fishingTab(Settings s) {
+        header("Fishing tracker");
+        toggle("Enabled", () -> s.fishing, () -> s.fishing = !s.fishing); swatch("fishing");
+        info("Shows", () -> "While you fish: sea creatures nearby, catches per hour, trophy fish");
+        toggle("Show how long your line has been out", () -> s.fishingBobber, () -> s.fishingBobber = !s.fishingBobber);
+        button("Start over", () -> "Reset", Fishing::reset);
+        header("Sea creature alerts");
+        toggle("Alert for Legendary and Mythic catches", () -> s.fishingRareAlert, () -> s.fishingRareAlert = !s.fishingRareAlert);
+        toggle("Tell my party about them", () -> s.fishingParty, () -> s.fishingParty = !s.fishingParty);
+        toggle("Warn when many are out", () -> s.fishingCap, () -> s.fishingCap = !s.fishingCap);
+        slider("Warn at (the cap is 10)", 1, 10, () -> s.fishingCapAt, v -> s.fishingCapAt = v);
+        toggle("Warn when one gets old", () -> s.fishingOld, () -> s.fishingOld = !s.fishingOld);
+        slider("Minutes", 1, 10, () -> s.fishingOldMinutes, v -> s.fishingOldMinutes = v);
+        header("Water");
+        toggle("Low on air warning", () -> s.airWarning, () -> s.airWarning = !s.airWarning);
+    }
+
+    private void foragingTab(Settings s) {
+        header("Foraging tracker");
+        toggle("Enabled", () -> s.foraging, () -> s.foraging = !s.foraging); swatch("foraging");
+        info("Shows", () -> "Tree gifts and Foraging XP, with hourly rates");
+        button("Start over", () -> "Reset", Foraging::reset);
+        header("Sweep");
+        toggle("Sweep overlay", () -> s.sweepDisplay, () -> s.sweepDisplay = !s.sweepDisplay); swatch("sweep");
+        info("Shows", () -> "Your Sweep while you hold an axe or forage (from the Stats widget in /tablist)");
     }
 
     private void scathaTab(Settings s) {
@@ -825,6 +859,8 @@ public class SettingsScreen extends Screen {
     }
 
     private void cosmetics(Settings s) {
+        header("Armor customizer");
+        button("Try on armor, skins and dyes", () -> "Open", () -> minecraft.gui.setScreen(new ArmorScreen(this)));
         header("Armor");
         button("Hide armor on", () -> Players.ARMOR_MODES[Math.floorMod(s.hideArmor, 4)], Players::cycleArmor);
         toggle("Only hide helmets", () -> s.helmetOnly, () -> s.helmetOnly = !s.helmetOnly);
@@ -917,14 +953,28 @@ public class SettingsScreen extends Screen {
         }
         header("Anything else");
         button("Recently heard", () -> "Open list", () -> minecraft.gui.setScreen(new SoundsScreen(this)));
+        header("Chat");
+        toggle("Stack repeated messages", () -> s.chatStack, () -> s.chatStack = !s.chatStack);
+        header("Command keys");
+        info("Bound", () -> s.commandBinds.size() + " command" + (s.commandBinds.size() == 1 ? "" : "s"));
+        button("Bind commands to keys", () -> "Edit", () -> minecraft.gui.setScreen(new CommandBindsScreen(this)));
     }
 
     private void hudTab(Settings s) {
         header("Layout");
         button("Move HUD elements", () -> "Move", () -> minecraft.gui.setScreen(new HudEditScreen(this)));
         header("On-screen text");
-        toggle("Mining stats", () -> s.statsDisplay, () -> s.statsDisplay = !s.statsDisplay); swatch("stats");
-        miningOnly("Mining stats only on mining islands", "stats");
+        toggle("Stats overlay", () -> s.statsDisplay, () -> s.statsDisplay = !s.statsDisplay); swatch("stats");
+        info("This island", () -> Stats.area().isEmpty() ? "Not on SkyBlock" : Stats.area());
+        List<String> stats = Stats.names();
+        if (stats.isEmpty()) info("Stats to show", () -> "Turn on the Stats widget with /tablist");
+        for (String stat : stats) {
+            String island = Stats.area();
+            toggle("Show " + stat + " here", () -> !s.statsHidden.getOrDefault(island, Set.of()).contains(stat), () -> {
+                Set<String> hidden = s.statsHidden.computeIfAbsent(island, k -> new HashSet<>());
+                if (!hidden.remove(stat)) hidden.add(stat);
+            });
+        }
         toggle("Ping", () -> s.pingDisplay, () -> s.pingDisplay = !s.pingDisplay); swatch("ping");
         toggle("TPS", () -> s.tpsDisplay, () -> s.tpsDisplay = !s.tpsDisplay); swatch("tps");
         toggle("FPS", () -> s.fpsDisplay, () -> s.fpsDisplay = !s.fpsDisplay); swatch("fps");
@@ -972,8 +1022,7 @@ public class SettingsScreen extends Screen {
         button("Picture quality", () -> GameVideo.QUALITIES[GameVideo.quality()],
                 () -> s.pipQuality = (GameVideo.quality() + 1) % GameVideo.QUALITIES.length);
         button("Frame rate", () -> s.pipSmooth ? "Smooth" : "Normal", () -> s.pipSmooth = !s.pipSmooth);
-        button("Browser", () -> PictureInPicture.BROWSERS[Math.floorMod(s.pipBrowser, 5)],
-                () -> s.pipBrowser = (s.pipBrowser + 1) % 5);
+        info("Browser", Browser::describe);
     }
 
     private void crosshairTab(Settings s) {
@@ -1185,9 +1234,21 @@ public class SettingsScreen extends Screen {
         return g;
     }
 
-    // The sidebar sections open and close like drop-downs (only when their headings are shown)
+    // The sidebar sections open and close like drop-downs. When the window is too short for every open section,
+    // only the section with the tab you're on stays open, so nothing falls off the bottom
+    private static boolean cramped;
+    private static int openTab;
+
     private static boolean groupOpen(int g) {
-        return Settings.get().menuSections.getOrDefault("group/" + GROUPS[g], true);
+        boolean open = Settings.get().menuSections.getOrDefault("group/" + GROUPS[g], true);
+        return open && (!cramped || g == groupOf(openTab));
+    }
+
+    private void checkRoom() {
+        cramped = false;
+        openTab = tab;
+        int room = panelHeight() - TOP - 2 - GROUPS.length * headingHeight();
+        cramped = room / shownTabs() < 11;
     }
 
     private int shownTabs() {
@@ -1230,6 +1291,7 @@ public class SettingsScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        checkRoom();
         Settings s = Settings.get();
         int x = panelX();
         int y = panelY();
@@ -1241,11 +1303,7 @@ public class SettingsScreen extends Screen {
 
         // Frame, title bar and sidebar
         int solid = s.menuOpacity * 255 / 100 << 24;
-        if (s.menuShadow) {
-            for (int i = 6; i > 0; i--) rounded(graphics, x - i, y - i + 3, w + i * 2, h + i * 2, 0x10000000);
-        }
-        if (s.menuBorder) rounded(graphics, x - 1, y - 1, w + 2, h + 2, 0x90000000 | Colors.rgb("menuBorder"));
-        rounded(graphics, x, y, w, h, solid | s.panelColor);
+        Ui.frame(graphics, x, y, w, h, solid | s.panelColor);
         // A soft wash of the accent color behind the title
         graphics.fillGradient(x + 1, y + 4, x + w - 1, y + TOP - 5, 0x38000000 | s.accentColor, s.accentColor);
         rounded(graphics, sideX() + 2, y + TOP - 4, SIDE - 4, h - TOP + 2, 0x90000000 | Colors.rgb("menuSide"));
@@ -1515,14 +1573,44 @@ public class SettingsScreen extends Screen {
 
     // A rectangle with rounded corners
     static void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        int r = Math.min(Settings.get().menuCorner, Math.min(w, h) / 2);
-        for (int i = 0; i < r; i++) {
+        rounded(g, x, y, w, h, color, 0);
+    }
+
+    // Drawn at the screen's real pixels, not the GUI's bigger ones, so corners are smooth at any GUI scale.
+    // The edge pixel of each corner row is partly see-through by how much of it the curve covers. grow widens
+    // the box by real pixels on every side, for hairline borders and soft shadows
+    static void rounded(GuiGraphicsExtractor g, int x, int y, int w, int h, int color, int grow) {
+        float s = (float) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
+        int px = Math.round(x * s) - grow;
+        int py = Math.round(y * s) - grow;
+        int pw = Math.round(w * s) + 2 * grow;
+        int ph = Math.round(h * s) + 2 * grow;
+        if (pw <= 0 || ph <= 0) return;
+        float r = Math.min(Settings.get().menuCorner * s + grow, Math.min(pw, ph) / 2f);
+        int rows = (int) Math.ceil(r);
+        int alpha = color >>> 24;
+        int rgb = color & 0xFFFFFF;
+        var pose = g.pose();
+        pose.pushMatrix();
+        pose.scale(1 / s, 1 / s);
+        for (int i = 0; i < rows; i++) {
             float d = r - i - 0.5f;
-            int inset = Math.round(r - (float) Math.sqrt(r * r - d * d));
-            g.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
-            g.fill(x + inset, y + h - i - 1, x + w - inset, y + h - i, color);
+            float edge = r - (float) Math.sqrt(Math.max(0, r * r - d * d));
+            int solid = (int) Math.ceil(edge);
+            float cover = solid - edge;
+            int soft = (int) (alpha * cover) << 24 | rgb;
+            int top = py + i;
+            int bottom = py + ph - i - 1;
+            for (int row : bottom == top ? new int[] {top} : new int[] {top, bottom}) {
+                g.fill(px + solid, row, px + pw - solid, row + 1, color);
+                if (solid > 0 && cover > 0.03f) {
+                    g.fill(px + solid - 1, row, px + solid, row + 1, soft);
+                    g.fill(px + pw - solid, row, px + pw - solid + 1, row + 1, soft);
+                }
+            }
         }
-        g.fill(x, y + r, x + w, y + h - r, color);
+        if (ph - 2 * rows > 0) g.fill(px, py + rows, px + pw, py + ph - rows, color);
+        pose.popMatrix();
     }
 
     // The row under the mouse, or null
@@ -1694,6 +1782,17 @@ public class SettingsScreen extends Screen {
         {
             for (int g = 0; g < GROUPS.length; g++) {
                 if (inside(mx, my, sideX(), headingY(g), SIDE, HEADING)) {
+                    if (cramped && g != groupOf(tab)) {
+                        // Short window: opening a section goes to its first tab
+                        Settings.get().menuSections.put("group/" + GROUPS[g], true);
+                        tab = GROUP_STARTS[g];
+                        openTab = tab;
+                        if (!query.isEmpty()) search.setValue("");
+                        scroll = 0;
+                        build();
+                        Settings.save();
+                        return true;
+                    }
                     Settings.get().menuSections.put("group/" + GROUPS[g], !groupOpen(g));
                     Settings.save();
                     return true;

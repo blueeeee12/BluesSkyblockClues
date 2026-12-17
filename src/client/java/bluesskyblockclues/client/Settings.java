@@ -42,6 +42,24 @@ public class Settings {
     public boolean noExplosions;
     public boolean noFog;
     public boolean noWeather;
+    public boolean fishing = true;
+    public boolean fishingBobber = true;
+    public boolean fishingRareAlert = true;
+    public boolean fishingParty;
+    public boolean fishingCap = true;
+    public int fishingCapAt = 10;
+    public boolean fishingOld = true;
+    public int fishingOldMinutes = 5;
+    public boolean airWarning = true;
+    public boolean foraging = true;
+    public boolean sweepDisplay = true;
+    public boolean statsPerIsland;
+    public java.util.Map<String, Set<String>> statsHidden = new java.util.HashMap<>();
+    public boolean trackerTime = true;
+    public boolean trackerIdle = true;
+    public int trackerIdleMinutes = 3;
+    public boolean chatStack = true;
+    public java.util.List<CommandBinds.Bind> commandBinds = new java.util.ArrayList<>();
     public boolean noBossBar;
     public boolean noArmorBar;
     public boolean noFoodBar;
@@ -167,7 +185,7 @@ public class Settings {
     public boolean tightOutlines = true;
     public boolean svenSolver = true;
     // Mining text that only shows on mining islands
-    public Set<String> miningOnly = new HashSet<>(java.util.List.of("stats", "profit", "items", "powder", "collections",
+    public Set<String> miningOnly = new HashSet<>(java.util.List.of("profit", "powder", "collections",
             "commissions", "drill", "pristine", "skymall", "fetchur"));
     public boolean secretsOnMap = true;
     public boolean starredMobs = true;
@@ -240,7 +258,6 @@ public class Settings {
     public boolean invHudBorder = true;
     public boolean invHudHotbar = false;
     public boolean pipInGame = true;
-    public int pipBrowser = 0;
     public int pipQuality = 2;
     public boolean pipSmooth = false;
     public int pipSize = 1;

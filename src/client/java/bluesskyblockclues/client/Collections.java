@@ -258,6 +258,7 @@ public class Collections {
             if (amount <= 0) return;
             Rate rate = rates.computeIfAbsent(collection, key -> new Rate());
             rate.amount += amount;
+            activity.gain();
             rate.lastGain = ticks;
             if (totals().containsKey(collection)) set(collection, totals().get(collection) + amount);
         });
@@ -288,7 +289,10 @@ public class Collections {
         return total;
     }
 
+    static final Activity activity = new Activity();
+
     public static void resetRates() {
+        activity.reset();
         rates.clear();
     }
 
@@ -442,6 +446,10 @@ public class Collections {
                 graphics.fill(x + 1, y + 1, x + 1 + width, y + 5, Colors.argb(done ? "barDone" : "bar"));
                 y += 9;
             }
+        }
+        if (Activity.shown() && activity.started()) {
+            graphics.text(font, activity.line(System.currentTimeMillis()), x, y, Colors.argb("collections"), true);
+            y += 10;
         }
         if (s.bestiary) Bestiary.draw(graphics, x, y);
     }

@@ -186,7 +186,7 @@ public class GameVideo {
     }
 
     static void signIn(String link) {
-        Path path = browserPath(Settings.get().pipBrowser);
+        Path path = browserPath();
         if (path == null || starting) return;
         // Two browsers can't share the profile
         close();
@@ -573,19 +573,21 @@ public class GameVideo {
         }
     }
 
-    // Brave, Chrome or Edge. Firefox can't send its picture this way.
-    static Path browserPath(int choice) {
+    // Your own browser when it can draw into the game (Brave, Chrome, Edge and other Chromium browsers). If yours
+    // is one that can't, like Firefox, there's none and the video goes in a window. Only when your browser can't
+    // be found is an installed one used
+    static Path browserPath() {
+        Path own = Browser.own();
+        if (own != null) return Browser.drawsInGame(own) ? own : null;
+        if (!Browser.known()) return null;
         List<String> folders = new ArrayList<>();
         for (String name : new String[] {"ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"}) {
             if (System.getenv(name) != null) folders.add(System.getenv(name));
         }
-        String[] browsers = {"BraveSoftware\\Brave-Browser\\Application\\brave.exe",
-                "Google\\Chrome\\Application\\chrome.exe", "Microsoft\\Edge\\Application\\msedge.exe"};
-        for (int i = 0; i < browsers.length; i++) {
-            // Settings count Brave as 2, Chrome as 3, Edge as 4
-            if (choice >= 2 && choice != i + 2) continue;
+        for (String browser : new String[] {"BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+                "Google\\Chrome\\Application\\chrome.exe", "Microsoft\\Edge\\Application\\msedge.exe"}) {
             for (String folder : folders) {
-                Path path = Path.of(folder, browsers[i]);
+                Path path = Path.of(folder, browser);
                 if (Files.exists(path)) return path;
             }
         }
@@ -600,9 +602,9 @@ public class GameVideo {
             // One left over from a crash is used again, a second can't share its profile
             int port = port(portFile);
             if (port == 0) {
-                Path path = browserPath(Settings.get().pipBrowser);
+                Path path = browserPath();
                 if (path == null) {
-                    say("that browser is not installed (Brave, Chrome or Edge).");
+                    say("your browser can't show video in the game, so it opens in a window instead.");
                     return;
                 }
                 Files.createDirectories(profile);

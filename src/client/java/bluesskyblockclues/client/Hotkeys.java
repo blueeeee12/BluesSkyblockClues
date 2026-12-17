@@ -41,6 +41,12 @@ public class Hotkeys {
         toggle("Puzzle solvers", () -> Settings.get().puzzles, () -> Settings.get().puzzles = !Settings.get().puzzles);
         toggle("Sven real boss finder", () -> Settings.get().svenSolver, () -> Settings.get().svenSolver = !Settings.get().svenSolver);
         toggle("No weather", () -> Settings.get().noWeather, () -> Settings.get().noWeather = !Settings.get().noWeather);
+        toggle("Fishing tracker", () -> Settings.get().fishing, () -> Settings.get().fishing = !Settings.get().fishing);
+        toggle("Foraging tracker", () -> Settings.get().foraging, () -> Settings.get().foraging = !Settings.get().foraging);
+        toggle("Stats overlay", () -> Settings.get().statsDisplay, () -> Settings.get().statsDisplay = !Settings.get().statsDisplay);
+        toggle("Sweep overlay", () -> Settings.get().sweepDisplay, () -> Settings.get().sweepDisplay = !Settings.get().sweepDisplay);
+        toggle("Chat stacker", () -> Settings.get().chatStack, () -> Settings.get().chatStack = !Settings.get().chatStack);
+        action("Armor customizer", () -> Minecraft.getInstance().gui.setScreen(new ArmorScreen(null)));
         toggle("Terminal helper", () -> Settings.get().terminals, () -> Settings.get().terminals = !Settings.get().terminals);
         action("Next secret", SecretRoutes::next);
         action("Previous secret", SecretRoutes::previous);

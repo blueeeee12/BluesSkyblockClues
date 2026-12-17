@@ -25,7 +25,8 @@
 		"CompassMixin",
 		"GlowMixin",
 		"GlowCheckMixin",
-		"WeatherMixin"
+		"WeatherMixin",
+		"ChatStackMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

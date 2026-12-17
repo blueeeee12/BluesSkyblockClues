@@ -15,6 +15,8 @@ import net.minecraft.resources.Identifier;
 public class Pristine {
     private static final Pattern PROC = Pattern.compile("^PRISTINE! You found\\s+(.+?)\\s+x([\\d,]+)!?$");
 
+    static final Activity activity = new Activity();
+
     public static void init() {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay && Settings.get().pristine
@@ -39,6 +41,7 @@ public class Pristine {
         int amount = Integer.parseInt(m.group(2).replace(",", ""));
         if (s.pristineProcs == 0 || s.pristineStart == 0) s.pristineStart = now;
         s.pristineProcs++;
+        activity.gain();
         s.pristineGems.merge(name, amount, Integer::sum);
         return true;
     }
@@ -46,10 +49,12 @@ public class Pristine {
     static List<String> lines(long now) {
         Settings s = Settings.get();
         int gems = s.pristineGems.values().stream().mapToInt(Integer::intValue).sum();
-        double hours = Math.max(1 / 60.0, (now - s.pristineStart) / 3_600_000.0);
         List<String> lines = new ArrayList<>();
         lines.add(String.format("Pristine: %,d procs, %,d gems", s.pristineProcs, gems));
-        lines.add(String.format("  %,.0f procs/hr", s.pristineProcs / hours));
+        if (activity.started()) {
+            lines.add(String.format("  %,.0f procs/hr", activity.perHour(s.pristineProcs, now)));
+            if (Activity.shown()) lines.add("  " + activity.line(now));
+        }
         s.pristineGems.entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed()).limit(3)
                 .forEach(e -> lines.add(String.format("  %,d %s", e.getValue(), e.getKey())));
         return lines;
@@ -60,5 +65,6 @@ public class Pristine {
         s.pristineProcs = 0;
         s.pristineStart = 0;
         s.pristineGems.clear();
+        activity.reset();
     }
 }

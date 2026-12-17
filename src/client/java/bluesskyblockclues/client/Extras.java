@@ -42,7 +42,8 @@ public class Extras {
             if (client.player == null || client.level == null) return;
             fullbright(client);
             if (++ticks % 5 != 0) return;
-            if (Settings.get().corpses) findCorpses(client);
+            // Corpses are only in the Glacite Mineshafts
+            if (Settings.get().corpses && Stats.miningIsland()) findCorpses(client);
             scanCorpses(client);
         });
 

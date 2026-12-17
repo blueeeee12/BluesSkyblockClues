@@ -493,11 +493,7 @@ public class RecipeScreen extends Screen {
 
     private void frame(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         Settings s = Settings.get();
-        if (s.menuShadow) {
-            for (int i = 6; i > 0; i--) Ui.box(g, x - i, y - i + 3, w + i * 2, h + i * 2, 0x10000000);
-        }
-        if (s.menuBorder) Ui.box(g, x - 1, y - 1, w + 2, h + 2, 0x90000000 | Colors.rgb("menuBorder"));
-        Ui.box(g, x, y, w, h, s.menuOpacity * 255 / 100 << 24 | s.panelColor);
+        Ui.frame(g, x, y, w, h, s.menuOpacity * 255 / 100 << 24 | s.panelColor);
     }
 
     @Override

@@ -81,8 +81,24 @@ public class SlayerFx {
         if (++tick % 2 != 0) return;
         Settings s = Settings.get();
         if (!(s.revBoom || s.spiderEggs || s.beaconHighlight || s.beaconTracer || s.beaconWarn || s.skullWarn
-                || s.skullHighlight || s.blaze || s.pillarWarn || s.svenSolver)) return;
+                || s.skullHighlight || s.blaze || s.pillarWarn || s.svenSolver || s.slayerOutline)) return;
         long now = System.currentTimeMillis();
+        // No slayer quest, nothing to look for
+        if (quest(client).isEmpty()) {
+            if (!idle) {
+                idle = true;
+                eggs.clear();
+                skulls.clear();
+                flying.clear();
+                svenReset();
+                shield = "";
+                boomSince = 0;
+                scanBeacons(client, s, now, false);
+                for (String alert : new String[] {"boom", "eggs", "skull", "pillar", "attune"}) Alerts.clear(alert);
+            }
+            return;
+        }
+        idle = false;
         eggs.clear();
         skulls.clear();
         flying.clear();
@@ -193,6 +209,12 @@ public class SlayerFx {
     private static final String[] QUESTS = {"Revenant Horror", "Tarantula Broodfather", "Sven Packmaster",
             "Voidgloom Seraph", "Inferno Demonlord", "Riftstalker Bloodfiend"};
     private static String quest = "";
+    private static boolean idle;
+
+    // The slayer you're doing right now, or "" for none
+    static String currentQuest() {
+        return quest;
+    }
     private static int questTick;
 
     static String quest(Minecraft client) {

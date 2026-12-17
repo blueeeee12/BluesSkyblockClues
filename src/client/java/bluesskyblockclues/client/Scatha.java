@@ -121,8 +121,13 @@ public class Scatha {
         spawnedAt = 0;
     }
 
+    static final Activity activity = new Activity();
+    private static int sessionKills;
+
     static void killed(boolean wasScatha) {
         Settings s = Settings.get();
+        activity.gain();
+        sessionKills++;
         if (wasScatha) {
             s.scathaKills++;
             s.scathaSincePet++;
@@ -160,6 +165,10 @@ public class Scatha {
             lines.add(now < readyAt ? "Next worm: " + (readyAt - now + 999) / 1000 + "s" : "Worm can spawn");
         }
         if (worm != null) lines.add((scatha ? "Scatha" : "Stoneworm") + " alive");
+        if (activity.started()) {
+            lines.add(String.format("Worms: %,.0f/h", activity.perHour(sessionKills, now)));
+            if (Activity.shown()) lines.add(activity.line(now));
+        }
         return lines;
     }
 
@@ -169,6 +178,8 @@ public class Scatha {
         s.wormKills = 0;
         s.scathaSincePet = 0;
         s.scathaPets = 0;
+        activity.reset();
+        sessionKills = 0;
         Settings.save();
     }
 

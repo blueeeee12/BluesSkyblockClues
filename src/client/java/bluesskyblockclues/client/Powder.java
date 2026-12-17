@@ -58,7 +58,10 @@ public class Powder {
         return area.equals("Dwarven Mines") || area.equals("Crystal Hollows") || area.equals("Mineshaft");
     }
 
+    static final Activity activity = new Activity();
+
     public static void reset() {
+        activity.reset();
         for (Track track : tracks) {
             track.gained = 0;
             track.timedGain = 0;
@@ -110,6 +113,7 @@ public class Powder {
         if (track.total != null && total > track.total && ticks >= ignoreUntil) {
             long more = total - track.total;
             track.gained += more;
+            activity.gain();
             // The first gain only starts the clock
             if (track.lastGain >= 0) {
                 track.timedGain += more;
@@ -215,6 +219,9 @@ public class Powder {
                     y += 10;
                 }
             }
+        }
+        if (Activity.shown() && activity.started()) {
+            graphics.text(font, activity.line(System.currentTimeMillis()), x, y, Colors.argb("powder" + TYPES[0]), true);
         }
     }
 }

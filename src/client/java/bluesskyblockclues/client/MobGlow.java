@@ -75,16 +75,19 @@ public class MobGlow {
         starred.clear();
         Settings s = Settings.get();
         boolean listed = s.mobGlow && !s.mobGlowNames.isEmpty();
-        if (!listed && !s.slayerOutline && !s.starredMobs) return;
+        // Starred mobs are only in dungeons and slayer bosses only come with a quest
+        boolean stars = s.starredMobs && DungeonDoors.inDungeon();
+        boolean slayer = s.slayerOutline && !SlayerFx.currentQuest().isEmpty();
+        if (!listed && !slayer && !stars) return;
         for (Entity entity : client.level.entitiesForRendering()) {
             if (!(entity instanceof ArmorStand stand) || stand.getCustomName() == null) continue;
             String shown = stand.getCustomName().getString();
-            if (s.starredMobs && shown.indexOf('\u272F') >= 0) {
+            if (stars && shown.indexOf('\u272F') >= 0) {
                 Entity mob = mobUnder(client, stand);
                 if (mob != null && !starred.contains(mob)) starred.add(mob);
                 continue;
             }
-            boolean boss = s.slayerOutline && SLAYER_BOSSES.contains(baseName(shown));
+            boolean boss = slayer && SLAYER_BOSSES.contains(baseName(shown));
             if (!boss && !(listed && wanted(shown))) continue;
             Entity mob = mobUnder(client, stand);
             if (mob == null) continue;

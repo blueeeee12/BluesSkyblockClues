@@ -22,16 +22,23 @@ public class Ui {
     public static void panel(GuiGraphicsExtractor graphics, int x, int y, int w, int h, String title) {
         Settings s = Settings.get();
         Font font = Minecraft.getInstance().font;
-        if (s.menuShadow) {
-            for (int i = 6; i > 0; i--) box(graphics, x - i, y - i + 3, w + i * 2, h + i * 2, 0x10000000);
-        }
-        if (s.menuBorder) box(graphics, x - 1, y - 1, w + 2, h + 2, 0x90000000 | Colors.rgb("menuBorder"));
-        box(graphics, x, y, w, h, s.menuOpacity * 255 / 100 << 24 | s.panelColor);
+        frame(graphics, x, y, w, h, s.menuOpacity * 255 / 100 << 24 | s.panelColor);
         graphics.fillGradient(x + 1, y + 4, x + w - 1, y + HEADER - 2, 0x38000000 | s.accentColor, s.accentColor);
         graphics.fill(x + 8, y + HEADER - 2, x + w - 8, y + HEADER - 1, 0x60000000 | s.accentColor);
         box(graphics, x + 9, y + 8, 10, 10, 0xFF000000 | s.accentColor);
         box(graphics, x + 12, y + 11, 4, 4, 0xFF000000 | s.panelColor);
         graphics.text(font, title, x + 24, y + 9, 0xFF000000 | s.textColor, true);
+    }
+
+    // A menu's body: a soft shadow that fades out, a one-pixel border, then the panel
+    public static void frame(GuiGraphicsExtractor graphics, int x, int y, int w, int h, int color) {
+        Settings s = Settings.get();
+        if (s.menuShadow) {
+            int step = Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale()));
+            for (int i = 6; i >= 1; i--) SettingsScreen.rounded(graphics, x, y + 2, w, h, (0x0C - i) << 24, i * step);
+        }
+        if (s.menuBorder) SettingsScreen.rounded(graphics, x, y, w, h, 0x90000000 | Colors.rgb("menuBorder"), 1);
+        box(graphics, x, y, w, h, color);
     }
 
     // A card behind a row or a slot

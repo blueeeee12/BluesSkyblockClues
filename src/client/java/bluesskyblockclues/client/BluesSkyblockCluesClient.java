@@ -107,6 +107,9 @@ public class BluesSkyblockCluesClient implements ClientModInitializer {
         Bestiary.init();
         Tooltips.init();
         HideHud.init();
+        Fishing.init();
+        Foraging.init();
+        CommandBinds.init();
         Crosshair.init();
         Hotkeys.init();
 

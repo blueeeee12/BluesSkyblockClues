@@ -88,6 +88,9 @@ public class Colors {
             case "routeTnt" -> 0xFF0000;
             case "search" -> 0x55FFFF;
             case "scatha" -> 0xFF8855;
+            case "fishing" -> 0x55FFFF;
+            case "foraging" -> 0x88DD55;
+            case "sweep" -> 0x88DD55;
             case "entrance" -> 0xFFFF55;
             case "corpseSpot" -> 0xDDDDFF;
             case "camp" -> 0xFFAA55;

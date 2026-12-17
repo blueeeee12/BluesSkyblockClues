@@ -29,7 +29,12 @@ import net.minecraft.world.item.component.CustomData;
 // Price lines on SkyBlock items, and what an item is worth with its upgrades
 public class Prices {
     // What something is looked up by. "rarity" is only used for pets
-    record Key(String id, String rarity) {}
+    record Key(String id, String rarity) {
+        Key {
+            // No rarity means any rarity
+            if (rarity == null) rarity = "";
+        }
+    }
 
     // An auction price. Negative means there's none, so it isn't asked for again straight away
     private record Auction(double lowest, double average, long at) {}

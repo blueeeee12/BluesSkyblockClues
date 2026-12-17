@@ -37,6 +37,7 @@ public class HudEditScreen extends Screen {
     private static List<String> sample(String name) {
         return switch (name) {
             case "stats" -> List.of("Mining Speed: 2500", "Mining Fortune: 800", "Pristine: 5");
+            case "sweep" -> List.of("Sweep: 42");
             case "ping" -> List.of("Ping: 80 ms (1.6 ticks)");
             case "tps" -> List.of("TPS: 20.0");
             case "collections" -> List.of("Coal: 12,655 to tier VII", "");
@@ -45,6 +46,8 @@ public class HudEditScreen extends Screen {
             case "powder" -> List.of("Mithril powder: +12,345", "1,234,567 / 5,000,000  80,000/h");
             case "chests" -> List.of("Treasure chests: 2", "Open now: 14s left, 4 blocks");
             case "minimap" -> java.util.Collections.nCopies((Hollows.mapPixels() + 9) / 10, "");
+            case "fishing" -> Fishing.sample();
+            case "foraging" -> Foraging.sample();
             case "scatha" -> List.of("Scathas: 12  Stoneworms: 48", "Since last pet: 12  Pets: 0",
                     "Pet odds by now: 8.6%", "Next worm: 17s");
             case "drill" -> List.of("Drill fuel: 1,840/3,000 (61%)");
@@ -192,7 +195,9 @@ public class HudEditScreen extends Screen {
             case "splits" -> SettingsScreen.at("Locations", "Nucleus run splits", this);
             case "music" -> SettingsScreen.at("Media", "Spotify player", this);
             case "inventory" -> SettingsScreen.at("HUD", "Inventory HUD", this);
-            case "items" -> SettingsScreen.at("Trackers", "Item tracker", this);
+            case "fishing" -> SettingsScreen.at("Fishing", "Fishing tracker", this);
+            case "foraging" -> SettingsScreen.at("Foraging", "Foraging tracker", this);
+            case "sweep" -> SettingsScreen.at("Foraging", "Sweep", this);
             case "scatha" -> SettingsScreen.at("Scatha", "Scatha tracker", this);
             case "minimap" -> SettingsScreen.at("Locations", "Crystal Hollows", this);
             default -> SettingsScreen.at("HUD", "On-screen text", this);

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.9 (2026-12-17)
+
+- Fixed a crash from the recipe menu's Auction House page.
+- Picture in picture now uses your own default browser. There's no browser to pick: Brave, Chrome and Edge show the video in the game, and other browsers like Firefox show it in a small window.
+- Lighter: slayer helpers only look around during a slayer quest, starred mob outlines only in dungeons, corpse and lantern checks only on mining islands, and the scoreboard is read once for every feature.
+- Fishing tracker: sea creatures nearby and how old the oldest is, catches per hour, how long your line has been out, and trophy fish. Alerts for Legendary and Mythic catches (with an optional party message), when too many sea creatures are out, and when one gets old.
+- Low on air warning.
+- Foraging tracker: tree gifts and Foraging XP, with hourly rates.
+- Every tracker (powder, collections, Pristine, Scatha, fishing, foraging) shows the time you've spent and pauses by itself when you go idle; hourly rates only count active time. The idle time is one setting on the Trackers tab.
+- Chat stacker: the same message several times in a row becomes one line with a count.
+- Command keys: bind any command to a key (Chat & sound tab).
+- Armor customizer: try on any armor, helmet skin, dye color and glint on a copy of yourself (Cosmetics tab).
+- The mining stats overlay is now a stats overlay for every island: pick which stats show on each island. New Sweep overlay on the Foraging tab.
+
 ## 1.0.8 (2026-12-16)
 
 - Slayer helpers only work for the slayer you're doing, so the Voidgloom and Blaze warnings no longer show during other bosses.

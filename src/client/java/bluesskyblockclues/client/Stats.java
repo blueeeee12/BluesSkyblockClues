@@ -21,8 +21,17 @@ import net.minecraft.util.Util;
 import net.minecraft.util.debugchart.LocalSampleLogger;
 
 public class Stats {
-    private static final Pattern STAT = Pattern.compile(
-            "(Mining Speed|Mining Fortune|Pristine):\\D*?([\\d,]+(?:\\.\\d+)?)");
+    // Every stat the tab list's Stats widget can show (pick yours with /tablist)
+    static final String[] KNOWN = {"Health", "Defense", "Strength", "Speed", "Crit Chance", "Crit Damage",
+            "Intelligence", "Attack Speed", "Ferocity", "Ability Damage", "True Defense", "Health Regen", "Vitality",
+            "Mending", "Magic Find", "Pet Luck", "Combat Wisdom", "Mining Speed", "Mining Fortune", "Mining Spread",
+            "Gemstone Spread", "Ore Fortune", "Block Fortune", "Dwarven Metal Fortune", "Gemstone Fortune", "Pristine",
+            "Mining Wisdom", "Cold Resistance", "Heat Resistance", "Breaking Power", "Farming Fortune", "Farming Wisdom",
+            "Bonus Pest Chance", "Foraging Fortune", "Foraging Wisdom", "Sweep", "Hunter Fortune", "Fishing Speed",
+            "Sea Creature Chance", "Double Hook Chance", "Treasure Chance", "Trophy Fish Chance", "Fishing Wisdom",
+            "Alchemy Wisdom", "Enchanting Wisdom", "Social Wisdom", "Rift Time", "Mana Regen"};
+    private static final Pattern STAT = Pattern.compile("^\\s*(" + String.join("|", KNOWN)
+            + "):\\D*?([\\d,]+(?:\\.\\d+)?)");
 
     private static final Map<String, Double> values = new LinkedHashMap<>();
     private static final Pattern AREA = Pattern.compile("^\\s*(?:Area|Dungeon): (.+?)\\s*$");
@@ -53,7 +62,19 @@ public class Stats {
         return Math.max(5, tps);
     }
 
+    // The stats the tab list shows right now, for the menu
+    static List<String> names() {
+        return new ArrayList<>(values.keySet());
+    }
+
     public static void init() {
+        // The stats overlay used to show only on mining islands; now each island has its own picks
+        Settings settings = Settings.get();
+        if (!settings.statsPerIsland) {
+            settings.statsPerIsland = true;
+            settings.miningOnly.remove("stats");
+            Settings.save();
+        }
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientPacketListener connection = client.getConnection();
             if (client.player == null || connection == null) return;
@@ -144,10 +165,24 @@ public class Stats {
         if (client.player == null || Hud.editing()) return;
 
         if (s.statsDisplay) {
+            // Each island shows the stats you picked for it
+            var hidden = s.statsHidden.getOrDefault(area, java.util.Set.of());
             List<String> lines = new ArrayList<>();
-            values.forEach((name, value) -> lines.add(name + ": " + format(value)));
+            values.forEach((name, value) -> {
+                if (!hidden.contains(name)) lines.add(name + ": " + format(value));
+            });
             if (values.isEmpty()) lines.add("No stats: turn on the Stats widget with /tablist");
-            Hud.draw(graphics, "stats", lines);
+            if (!lines.isEmpty()) Hud.draw(graphics, "stats", lines);
+        }
+        if (s.sweepDisplay) {
+            // Sweep, while you hold an axe or when the tab list shows it
+            var held = client.player.getMainHandItem();
+            boolean axe = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held.getItem()).getPath().endsWith("_axe");
+            if (values.containsKey("Sweep") && (axe || area.contains("Galatea") || area.contains("Park"))) {
+                Hud.draw(graphics, "sweep", List.of("Sweep: " + format(values.get("Sweep"))));
+            } else if (axe && !values.containsKey("Sweep")) {
+                Hud.draw(graphics, "sweep", List.of("Sweep: add it to the Stats widget in /tablist"));
+            }
         }
         if (s.pingDisplay && ping >= 0) {
             // 1 tick is 50 ms
