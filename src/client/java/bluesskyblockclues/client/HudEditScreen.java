@@ -60,6 +60,15 @@ public class HudEditScreen extends Screen {
             case "blaze" -> List.of("Hellion shield: ASHEN", "Use a Firedust, Kindlebane or Pyrochaos dagger", "In hand: ASHEN  OK");
             case "dungeonmap" -> List.of("Dungeon map");
             case "roomnext" -> List.of("");
+            case "score" -> List.of("Score: 287 (S)", "  Skill 96  Explore 88  Speed 100  Bonus 3", "  Crypts 3/5  Secrets 92%/100%", "  Deaths: Steve 1");
+            case "bosssplits" -> List.of("Boss splits", "  Maxor  32.1s", "  Storm  41.0s", "  Terminals  48.2s", "  Total  2:01");
+            case "kuudrahp" -> List.of("Kuudra: 62.5%");
+            case "bosshp" -> List.of("", "");
+            case "dps" -> List.of("DPS: 1,234,567");
+            case "cooldowns" -> List.of("Spirit Sceptre: 2.4s", "Wither Shield: READY");
+            case "bars" -> List.of("", "");
+            case "buffs" -> List.of("Cookie: 3d 4h", "God Potion: 12:34:56");
+            case "garden" -> List.of("Pests: 3", "  in plots 4, 7", "Jacob's contest in 12m 30s");
             case "pristine" -> List.of("Pristine: 12 procs, 340 gems", "  96 procs/hr", "  210 Flawed Sapphire Gemstone");
             case "bazaar" -> List.of("Bazaar orders (2)", "Buy 160x Mithril", "DONE Sell 64x Titanium  claim it");
             case "events" -> List.of("Mining events", "Dwarven: Raffle 2m", "Hollows: 2x Powder 11m");
@@ -79,6 +88,8 @@ public class HudEditScreen extends Screen {
         if (name.equals("inventory")) return InventoryHud.WIDTH;
         if (name.equals("dungeonmap")) return DungeonMap.SIZE;
         if (name.equals("roomnext")) return RoomDone.WIDTH;
+        if (name.equals("bosshp")) return BossBar.WIDTH;
+        if (name.equals("bars")) return StatusBars.WIDTH;
         return sample(name).stream().mapToInt(font::width).max().orElse(20);
     }
 
@@ -92,7 +103,9 @@ public class HudEditScreen extends Screen {
                 : name.equals("music") ? Music.HEIGHT
                 : name.equals("inventory") ? InventoryHud.height()
                 : name.equals("dungeonmap") ? DungeonMap.SIZE
-                : name.equals("roomnext") ? RoomDone.HEIGHT : sample(name).size() * 10;
+                : name.equals("roomnext") ? RoomDone.HEIGHT
+                : name.equals("bosshp") ? BossBar.HEIGHT
+                : name.equals("bars") ? StatusBars.HEIGHT : sample(name).size() * 10;
         int h = Math.round(tall * scale);
         int x = Hud.x(name, width);
         return new int[] {x, Hud.y(name, height), w, h};
@@ -142,6 +155,10 @@ public class HudEditScreen extends Screen {
                     graphics.fill(x, y, x + DungeonMap.SIZE, y + DungeonMap.SIZE, 0xA0000000);
                     graphics.centeredText(font, "Dungeon map", x + DungeonMap.SIZE / 2, y + DungeonMap.SIZE / 2 - 4, 0xFFFFFFFF);
                 });
+            } else if (name.equals("bosshp")) {
+                Hud.scaled(graphics, name, x, y, () -> BossBar.drawAt(graphics, x, y, "Necron", 600_000_000, 1_000_000_000));
+            } else if (name.equals("bars")) {
+                Hud.scaled(graphics, name, x, y, () -> StatusBars.drawAt(graphics, x, y, new double[] {1800, 2400, 900, 1500}));
             } else if (name.equals("roomnext")) {
                 Hud.scaled(graphics, name, x, y, () -> RoomDone.drawAt(graphics, x, y, 255));
             } else if (name.equals("minimap")) {
@@ -231,6 +248,11 @@ public class HudEditScreen extends Screen {
             case "blaze" -> SettingsScreen.at("Slayers", "Blaze", this);
             case "dungeonmap" -> SettingsScreen.at("Dungeons", "Dungeon map", this);
             case "roomnext" -> SettingsScreen.at("Dungeons", "Secret routes", this);
+            case "score" -> SettingsScreen.at("Dungeons", "Score", this);
+            case "bosssplits" -> SettingsScreen.at("Dungeons", "Floor 7 boss", this);
+            case "kuudrahp" -> SettingsScreen.at("Dungeons", "Kuudra", this);
+            case "bosshp", "dps", "cooldowns", "bars", "buffs" -> SettingsScreen.at("Utilities", "Combat HUD", this);
+            case "garden" -> SettingsScreen.at("Locations", "Garden", this);
             case "bazaar" -> SettingsScreen.at("Utilities", "Bazaar orders", this);
             case "splits" -> SettingsScreen.at("Locations", "Nucleus run splits", this);
             case "music" -> SettingsScreen.at("Media", "Spotify player", this);

@@ -30,7 +30,7 @@ public class LeapScreen extends Screen {
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!Settings.get().leapMenu || !(screen instanceof AbstractContainerScreen<?> chest)) return;
-            String title = ChatFormatting.stripFormatting(screen.getTitle().getString());
+            String title = Ui.title(screen.getTitle());
             if (!title.contains("Spirit Leap") && !title.contains("Infinileap")) return;
             AbstractContainerMenu menu = chest.getMenu();
             // Swapped on the next tick, not while Minecraft is still setting the menu up

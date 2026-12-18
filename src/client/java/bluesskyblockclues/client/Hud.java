@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 // Positions and drawing for the movable on-screen text
 public class Hud {
-    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "drill", "mayor", "pet", "bazaar", "fetchur", "skymall", "pristine", "slayer", "blaze", "secrets", "dungeonmap", "roomnext", "minimap", "scatha", "fishing", "foraging", "sweep", "splits", "music", "inventory");
+    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "drill", "mayor", "pet", "bazaar", "fetchur", "skymall", "pristine", "slayer", "blaze", "secrets", "dungeonmap", "roomnext", "score", "bosssplits", "kuudrahp", "bosshp", "dps", "cooldowns", "bars", "buffs", "garden", "minimap", "scatha", "fishing", "foraging", "sweep", "splits", "music", "inventory");
 
     public static int[] defaultPos(String name) {
         return switch (name) {
@@ -32,6 +32,15 @@ public class Hud {
             case "secrets" -> new int[] {200, 150};
             case "dungeonmap" -> new int[] {5, 130};
             case "roomnext" -> new int[] {180, 60};
+            case "score" -> new int[] {5, 280};
+            case "bosssplits" -> new int[] {420, 60};
+            case "kuudrahp" -> new int[] {420, 140};
+            case "bosshp" -> new int[] {170, 8};
+            case "dps" -> new int[] {170, 30};
+            case "cooldowns" -> new int[] {420, 160};
+            case "bars" -> new int[] {420, 220};
+            case "buffs" -> new int[] {420, 250};
+            case "garden" -> new int[] {420, 270};
             case "scatha" -> new int[] {110, 155};
             case "minimap" -> new int[] {320, 5};
             case "splits" -> new int[] {250, 140};

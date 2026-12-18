@@ -40,6 +40,8 @@ public class SlayerFx {
 
     private static final List<Entity> eggs = new ArrayList<>();
     private static final List<Entity> skulls = new ArrayList<>();
+    // The skin of the Nukekubi Fixation skull (the same one SkyHanni looks for)
+    static final String NUKEKUBI = "eb07594e2df273921a77c101d0bfdfa1115abed5b9b2029eb496ceba9bdbb4b3";
     private static final List<Entity> flying = new ArrayList<>();
     private static final List<BlockPos> beacons = new ArrayList<>();
     private static final Map<BlockPos, Long> beaconSeen = new HashMap<>();
@@ -137,7 +139,8 @@ public class SlayerFx {
                 }
             } else if (entity instanceof ArmorStand stand) {
                 ItemStack head = stand.getItemBySlot(EquipmentSlot.HEAD);
-                if (head.is(Items.PLAYER_HEAD)) heads.add(stand);
+                // Only Nukekubi Fixations, by their skin. Other heads around the boss are decoration
+                if (head.is(Items.PLAYER_HEAD) && Skins.hash(head).equals(NUKEKUBI)) heads.add(stand);
                 else if (head.is(Items.BEACON)) flying.add(stand);
             }
         }

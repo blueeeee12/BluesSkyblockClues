@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.1.2 (2026-12-18)
+
+- Croesus overlay, in place of the reward chest profit panel: in Croesus's page for a past run, and the chest picker after a dungeon or Kuudra run, every chest shows its profit (loot minus coins and key) and the best one gets a green border, with a list beside the menu. It reads each chest's tooltip, so it doesn't depend on the menu's title.
+- Menu titles are matched without the hidden characters Hypixel puts in them, for the terminal helper and the Spirit Leap menu.
+- Hide nearby players (Visuals, Players): other players within a distance you pick aren't drawn. NPCs stay, and it's off in dungeons.
+- Chat filters (Chat): hide ability damage messages, 'blocks in the way' and cooldown spam, dungeon boss dialog, and lobby and warp messages.
+- Coordinates posted in chat (x: 1, y: 2, z: 3) get a marker with the sender's name for a minute, or until you get there.
+- The Nukekubi skull warning only goes off for real Nukekubi Fixation skulls, picked out by their skin, instead of any head near the Voidgloom Seraph for the whole fight.
+- Dungeon score display: live score and grade (skill, exploration, speed, bonus), crypts and secrets against what the floor needs, each teammate's deaths, and an alert at 300.
+- Party Finder: when someone joins, their class level and a link to their SkyCrypt stats.
+- Floor 7 and Kuudra phase splits.
+- Floor 7 devices: Simon Says order, Lights levers still off, Arrow Align clicks per arrow, and the Sharpshooter target.
+- Master Mode floor 7: dragon spawn spots and an alert naming each dragon, plus relics and the right cauldron for the one you hold.
+- Kuudra: supply crates, pre spots during supplies, and Kuudra's health.
+- Boss health bar for the strongest mob near you, and damage per second.
+- Ability cooldowns on screen, health and mana bars, and Booster Cookie and God Potion timers with a warning before they run out.
+- Experimentation Table solvers (Chronomatron, Ultrasequencer, Superpairs) and Melody's Harp.
+- Garden: what a visitor's request costs against the copper, pests alive and in which plots, pest outlines, and Jacob's contest timer.
+- Rift: warning with a minute of Rift time left. Carnival: Zombie Shootout outlines by armor.
+- Bazaar: a message when one of your orders is outbid or undercut.
+- Diana: griffin burrows are boxed, and after you dig one and use your spade's echo, the spot where the two lines cross is marked as the next burrow (from Skyblocker).
+- Hoppity's Hunt: hidden chocolate eggs near you are boxed by meal, and greyed out once found (egg skins from Skyblocker).
+- Fossil Excavator: dirt tiles are colored by how likely they hide fossil, the likeliest in green, and the Fossil Muncher's riddle gets answered (from Skyblocker).
+- Rift Mirrorverse: the safe blocks for the Lava Path, Upside Down Parkour and Turbulator Parkour (from Skyblocker).
+- Reforge menus list every reforge that fits the item, what it gives at its rarity and what the stone costs (NEU repo data).
+- Museum: an item's tooltip says when you haven't donated it yet, learned from your Museum's pages (NEU repo data).
+- Minion menus show what the stored items sell for and what the next tier costs to craft.
+- The debug file ('Save nearby names to a file') also saves the last menu you closed: its title and what was in it.
+
 ## 1.1.1 (2026-12-17)
 
 - Spirit Leap menu: when you open a Spirit Leap or Infinileap, the dungeon map fills the middle of the screen with each teammate's head where they are on it, and every teammate in a row underneath. Click one to leap to them (it clicks them in Hypixel's own menu). Turn it off under Dungeons, Dungeon map.

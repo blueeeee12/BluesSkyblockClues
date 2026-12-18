@@ -66,4 +66,18 @@ public class Ui {
         if (focused) box(graphics, x - 1, y - 1, w + 2, h + 2, 0xC0000000 | s.accentColor);
         box(graphics, x, y, w, h, 0xFF000000 | Colors.rgb("menuBox"));
     }
+
+    // A menu's title as text you can match: no color codes, and none of the private-use characters Hypixel puts in
+    // titles to draw its own menu backgrounds with a resource pack font
+    public static String title(net.minecraft.network.chat.Component title) {
+        String plain = net.minecraft.ChatFormatting.stripFormatting(title.getString());
+        if (plain == null) return "";
+        StringBuilder out = new StringBuilder(plain.length());
+        plain.codePoints().forEach(c -> {
+            int type = Character.getType(c);
+            if (type != Character.PRIVATE_USE && type != Character.UNASSIGNED && type != Character.FORMAT
+                    && type != Character.SURROGATE) out.appendCodePoint(c);
+        });
+        return out.toString().replaceAll("\\s+", " ").trim();
+    }
 }

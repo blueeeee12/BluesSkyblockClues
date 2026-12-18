@@ -202,6 +202,51 @@ public class Settings {
     public boolean keyEsp = true;
     // What a dungeon or Kuudra reward chest's loot is worth, against what it costs to open
     public boolean chestProfit = true;
+    // Other players near you aren't drawn (never in dungeons). 0 blocks means everywhere
+    public boolean hidePlayers;
+    public int hidePlayersRange = 8;
+    public boolean filterAbility;
+    public boolean filterSpam;
+    public boolean filterBoss;
+    public boolean filterLobby;
+    // A marker where someone posts coordinates in chat
+    public boolean chatWaypoints = true;
+    public boolean dungeonScore = true;
+    public boolean scoreAlert = true;
+    // Paul's +10 score perk, when he's mayor or minister
+    public boolean scorePaul;
+    public boolean partyFinderStats = true;
+    public boolean bossSplits = true;
+    public boolean devices = true;
+    public boolean m7Dragons = true;
+    public boolean m7Relics = true;
+    public boolean kuudraSupplies = true;
+    public boolean kuudraPres = true;
+    public boolean kuudraHp = true;
+    public boolean bossHp = true;
+    public boolean dps;
+    public boolean cooldowns = true;
+    public boolean statusBars;
+    public boolean buffs = true;
+    public boolean expSolvers = true;
+    public boolean harpSolver = true;
+    public boolean gardenVisitors = true;
+    public boolean gardenHud = true;
+    public boolean pestOutline = true;
+    public boolean riftWarn = true;
+    public boolean carnival = true;
+    public boolean bazaarUndercut = true;
+    public boolean diana = true;
+    public boolean hoppity = true;
+    public boolean fossils = true;
+    public boolean mirrorverse = true;
+    public boolean reforgeHelper = true;
+    public boolean museumHelper = true;
+    public boolean minionHelper = true;
+    // Museum entries seen in your Museum's pages
+    public java.util.Set<String> museumDonated = new java.util.HashSet<>();
+    // What each of your bazaar orders was placed at, per coin, by "type|item"
+    public java.util.Map<String, Double> bazaarPrices = new java.util.HashMap<>();
     // Only the closest closed door, the one you're on your way to
     public boolean doorCurrentOnly = true;
     // Boxes on the Watcher's blood mobs as they fly out, and once they land

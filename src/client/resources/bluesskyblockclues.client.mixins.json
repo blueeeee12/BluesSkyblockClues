@@ -28,7 +28,8 @@
 		"WeatherMixin",
 		"ChatStackMixin",
 		"HeldItemMixin",
-		"ItemNameMixin"
+		"ItemNameMixin",
+		"ParticlePacketMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

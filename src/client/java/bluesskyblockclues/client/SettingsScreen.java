@@ -625,6 +625,19 @@ public class SettingsScreen extends Screen {
     }
 
     private void locations(Settings s) {
+        header("Garden");
+        toggle("Visitor offer cost and copper", () -> s.gardenVisitors, () -> s.gardenVisitors = !s.gardenVisitors);
+        toggle("Pests and Jacob's contest on screen", () -> s.gardenHud, () -> s.gardenHud = !s.gardenHud);
+        toggle("Outline pests", () -> s.pestOutline, () -> s.pestOutline = !s.pestOutline);
+        header("Hub events");
+        toggle("Diana: burrows and where the next one is", () -> s.diana, () -> s.diana = !s.diana);
+        toggle("Hoppity's Hunt: chocolate eggs", () -> s.hoppity, () -> s.hoppity = !s.hoppity);
+        header("Glacite");
+        toggle("Fossil Excavator solver and Fossil Muncher answers", () -> s.fossils, () -> s.fossils = !s.fossils);
+        header("Rift and Carnival");
+        toggle("Mirrorverse safe blocks (Lava Path and both parkours)", () -> s.mirrorverse, () -> s.mirrorverse = !s.mirrorverse);
+        toggle("Warn when Rift time is almost up", () -> s.riftWarn, () -> s.riftWarn = !s.riftWarn);
+        toggle("Zombie Shootout outlines", () -> s.carnival, () -> s.carnival = !s.carnival);
         header("Dwarven Base Camp");
         toggle("Base camp waypoints", () -> s.campWaypoints, () -> s.campWaypoints = !s.campWaypoints);
         swatch("camp");
@@ -795,8 +808,23 @@ public class SettingsScreen extends Screen {
         toggle("Terminal helper", () -> s.terminals, () -> s.terminals = !s.terminals); swatch("terminal");
         toggle("Only show what to click", () -> s.terminalsOnlyNeeded, () -> s.terminalsOnlyNeeded = !s.terminalsOnlyNeeded);
         info("What it does", () -> "Colours what to click. It never clicks for you");
+        header("Score");
+        toggle("Score display", () -> s.dungeonScore, () -> s.dungeonScore = !s.dungeonScore);
+        toggle("Alert at 300 score", () -> s.scoreAlert, () -> s.scoreAlert = !s.scoreAlert);
+        toggle("Count Paul's +10 (when he's in office)", () -> s.scorePaul, () -> s.scorePaul = !s.scorePaul);
+        toggle("Party Finder joins: class level and stats link", () -> s.partyFinderStats, () -> s.partyFinderStats = !s.partyFinderStats);
+        header("Floor 7 boss");
+        toggle("Phase splits (floor 7 and Kuudra)", () -> s.bossSplits, () -> s.bossSplits = !s.bossSplits);
+        toggle("Device helpers (Simon Says, Lights, Arrows, Sharpshooter)", () -> s.devices, () -> s.devices = !s.devices);
+        toggle("M7 dragon spawns and alerts", () -> s.m7Dragons, () -> s.m7Dragons = !s.m7Dragons);
+        toggle("M7 relics and their cauldrons", () -> s.m7Relics, () -> s.m7Relics = !s.m7Relics);
+        header("Kuudra");
+        toggle("Supply crates", () -> s.kuudraSupplies, () -> s.kuudraSupplies = !s.kuudraSupplies);
+        toggle("Pre spots during supplies", () -> s.kuudraPres, () -> s.kuudraPres = !s.kuudraPres);
+        toggle("Kuudra health", () -> s.kuudraHp, () -> s.kuudraHp = !s.kuudraHp);
         header("Reward chests");
-        toggle("Profit calculator (dungeon and Kuudra chests)", () -> s.chestProfit, () -> s.chestProfit = !s.chestProfit);
+        toggle("Croesus overlay: profit on every chest", () -> s.chestProfit, () -> s.chestProfit = !s.chestProfit);
+        info("What it does", () -> "Shows each chest's profit and marks the best one");
         info("Prices", () -> "Bazaar sell price, or lowest BIN");
         header("Blood room and Mimic");
         toggle("Watcher move timer", () -> s.bloodTimer, () -> s.bloodTimer = !s.bloodTimer);
@@ -810,6 +838,21 @@ public class SettingsScreen extends Screen {
     }
 
     private void utilities(Settings s) {
+        header("Combat HUD");
+        toggle("Boss health bar", () -> s.bossHp, () -> s.bossHp = !s.bossHp);
+        toggle("Damage per second", () -> s.dps, () -> s.dps = !s.dps);
+        toggle("Ability cooldowns", () -> s.cooldowns, () -> s.cooldowns = !s.cooldowns);
+        toggle("Health and mana bars", () -> s.statusBars, () -> s.statusBars = !s.statusBars);
+        toggle("Booster Cookie and God Potion timers", () -> s.buffs, () -> s.buffs = !s.buffs);
+        header("Solvers");
+        toggle("Experimentation Table (all three)", () -> s.expSolvers, () -> s.expSolvers = !s.expSolvers);
+        toggle("Melody's Harp", () -> s.harpSolver, () -> s.harpSolver = !s.harpSolver);
+        header("Item helpers");
+        toggle("Reforge menu: every reforge that fits and what it gives", () -> s.reforgeHelper, () -> s.reforgeHelper = !s.reforgeHelper);
+        toggle("Museum: say when an item isn't donated yet", () -> s.museumHelper, () -> s.museumHelper = !s.museumHelper);
+        toggle("Minion menu: stored value and next tier cost", () -> s.minionHelper, () -> s.minionHelper = !s.minionHelper);
+        header("Bazaar alerts");
+        toggle("Tell me when an order is outbid or undercut", () -> s.bazaarUndercut, () -> s.bazaarUndercut = !s.bazaarUndercut);
         header("Recipe menu");
         toggle("Allow the recipe menu", () -> s.recipes, () -> s.recipes = !s.recipes);
         button("Recipe menu", () -> "Open", () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new RecipeScreen()));
@@ -840,6 +883,9 @@ public class SettingsScreen extends Screen {
     }
 
     private void visuals(Settings s) {
+        header("Players");
+        toggle("Hide nearby players (not in dungeons)", () -> s.hidePlayers, () -> s.hidePlayers = !s.hidePlayers);
+        slider("Within this many blocks (0 = everywhere)", 0, 64, () -> s.hidePlayersRange, v -> s.hidePlayersRange = v);
         header("World");
         toggle("Fullbright", () -> s.fullbright, () -> s.fullbright = !s.fullbright);
         toggle("Hide fog", () -> s.noFog, () -> s.noFog = !s.noFog);
@@ -952,6 +998,14 @@ public class SettingsScreen extends Screen {
     }
 
     private void chat(Settings s) {
+        header("Chat filters");
+        toggle("Hide ability damage messages", () -> s.filterAbility, () -> s.filterAbility = !s.filterAbility);
+        toggle("Hide 'blocks in the way' and cooldown spam", () -> s.filterSpam, () -> s.filterSpam = !s.filterSpam);
+        toggle("Hide dungeon boss dialog", () -> s.filterBoss, () -> s.filterBoss = !s.filterBoss);
+        toggle("Hide lobby and warp messages", () -> s.filterLobby, () -> s.filterLobby = !s.filterLobby);
+        header("Waypoints from chat");
+        toggle("Mark coordinates posted in chat", () -> s.chatWaypoints, () -> s.chatWaypoints = !s.chatWaypoints);
+        info("How", () -> "Shows for a minute, or until you get there");
         header("Party chat commands");
         toggle("Enabled", () -> s.party, () -> s.party = !s.party);
         toggle("!warp", () -> s.partyWarp, () -> s.partyWarp = !s.partyWarp);

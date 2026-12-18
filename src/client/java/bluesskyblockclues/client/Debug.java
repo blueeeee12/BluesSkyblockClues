@@ -39,6 +39,15 @@ public class Debug {
         var lore = held.get(DataComponents.LORE);
         if (lore != null) lore.lines().forEach(line -> out.add("  " + ChatFormatting.stripFormatting(line.getString())));
         out.add("");
+        // The last menu you closed, with each character of its title as a code, to see hidden ones
+        String title = ChestProfit.lastTitle;
+        StringBuilder codes = new StringBuilder();
+        title.codePoints().forEach(c -> codes.append(String.format("%04X ", c)));
+        out.add("Last menu closed: '" + ChatFormatting.stripFormatting(title) + "' read as '"
+                + Ui.title(Component.literal(title)) + "'");
+        out.add("  title characters: " + codes.toString().trim());
+        out.addAll(ChestProfit.lastItems);
+        out.add("");
         out.add("Everything within 40 blocks (distance, type, name, helmet):");
         List<Entity> near = new ArrayList<>();
         for (Entity entity : client.level.entitiesForRendering()) {
@@ -53,6 +62,8 @@ public class Debug {
                 ItemStack head = stand.getItemBySlot(EquipmentSlot.HEAD);
                 helmet = head.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(head.getItem()) + " "
                         + ChatFormatting.stripFormatting(head.getHoverName().getString());
+                String skin = Skins.hash(head);
+                if (!skin.isEmpty()) helmet += " skin " + skin;
             }
             out.add(String.format("  %.1f  %s  '%s'  %s  at %.1f %.1f %.1f%s", Math.sqrt(entity.distanceToSqr(client.player)), type, name,
                     helmet, entity.getX(), entity.getY(), entity.getZ(), entity.isInvisible() ? "  invisible" : ""));

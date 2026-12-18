@@ -59,6 +59,10 @@ public class DungeonExtras {
         if (player != null) player.sendSystemMessage(Component.literal("[BluesSkyblockClues] " + text).withStyle(ChatFormatting.RED));
     }
 
+    static boolean mimicDead() {
+        return mimicDead;
+    }
+
     static int floor() {
         for (String line : Markers.sidebar()) {
             Matcher m = FLOOR.matcher(line);

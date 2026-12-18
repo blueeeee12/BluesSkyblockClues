@@ -29,5 +29,7 @@ public class SlotOverlayMixin {
         bluesskyblockclues.client.GearKeys.drawSlot(graphics, slot);
         ItemSearch.drawSlot(graphics, slot);
         bluesskyblockclues.client.Terminals.drawSlot(graphics, slot);
+        bluesskyblockclues.client.ExpSolvers.drawSlot(graphics, slot);
+        bluesskyblockclues.client.Fossils.drawSlot(graphics, slot);
     }
 }

@@ -46,7 +46,7 @@ public class Terminals {
             if (screen != lastScreen) rubixGoal = null;
             lastScreen = screen;
             lastFrame = frame;
-            marks = solve(screen.getTitle().getString(), screen.getMenu().slots);
+            marks = solve(Ui.title(screen.getTitle()), screen.getMenu().slots);
         }
         return screen;
     }

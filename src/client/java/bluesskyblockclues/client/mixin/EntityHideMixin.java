@@ -25,6 +25,10 @@ public abstract class EntityHideMixin {
         boolean tooFar = s.entityRange > 0 && entity instanceof LivingEntity
                 && entity != Minecraft.getInstance().player
                 && entity.distanceToSqr(x, y, z) > (double) s.entityRange * s.entityRange;
+        if (bluesskyblockclues.client.ChatTools.hidden(entity, x, y, z)) {
+            cir.setReturnValue(false);
+            return;
+        }
         if (tooFar || s.noLightning && entity instanceof LightningBolt
                 || s.noFallingBlocks && entity instanceof FallingBlockEntity
                 || s.noXpOrbs && entity instanceof ExperienceOrb
