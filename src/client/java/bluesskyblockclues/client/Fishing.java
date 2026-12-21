@@ -98,11 +98,6 @@ public class Fishing {
         if (client.player == null || client.level == null) return;
         Settings s = Settings.get();
         long now = System.currentTimeMillis();
-        // Running out of air, on Galatea or anywhere else
-        if (s.airWarning && client.player.isUnderWater()) {
-            int air = client.player.getAirSupply();
-            if (air < client.player.getMaxAirSupply() / 4) Alerts.show("air", "LOW ON AIR!", Colors.rgb("alert"), 400);
-        }
         if (!s.fishing) return;
         if (client.player.fishing != null) {
             if (castAt == 0) castAt = now;

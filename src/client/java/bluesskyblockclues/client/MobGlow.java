@@ -102,12 +102,15 @@ public class MobGlow {
         for (Entity entity : client.level.entitiesForRendering()) {
             if (!(entity instanceof ArmorStand stand) || stand.getCustomName() == null) continue;
             String shown = stand.getCustomName().getString();
+            // Livid's starred tag sits over whichever clone is near it; the Livid finder outlines the real one
+            if (stars && shown.contains("Livid")) continue;
             if (stars && (shown.indexOf('\u272F') >= 0 || bossFight(shown))) {
                 Entity mob = mobUnder(client, stand);
                 if (mob != null && !starred.contains(mob)) starred.add(mob);
                 continue;
             }
-            boolean boss = slayer && SLAYER_BOSSES.contains(baseName(shown));
+            // Only your own slayer boss, not other players'
+            boolean boss = slayer && SLAYER_BOSSES.contains(baseName(shown)) && SlayerFx.isMine(stand);
             if (!boss && !(listed && wanted(shown))) continue;
             Entity mob = mobUnder(client, stand);
             if (mob == null) continue;

@@ -24,12 +24,12 @@ import net.minecraft.network.chat.Component;
 public class SettingsScreen extends Screen {
     private static final String[] TABS = {"Slayers", "Dungeons",
             "Tools", "Trackers", "Scatha", "Locations", "Routes",
-            "Fishing", "Foraging",
-            "Utilities", "Inventory", "Chat & sound", "HUD", "Media", "Performance", "Menu",
-            "Visuals", "Cosmetics", "Crosshair", "Viewmodel"};
+            "Fishing", "Foraging", "Garden",
+            "Utilities", "Inventory", "Chat & sound", "HUD", "Media", "Collections",
+            "Performance", "Menu", "Visuals", "Cosmetics", "Crosshair", "Viewmodel"};
     // Sidebar headings, and the first tab under each
-    private static final String[] GROUPS = {"COMBAT", "MINING", "FISHING", "FORAGING", "GENERAL", "LOOKS"};
-    private static final int[] GROUP_STARTS = {0, 2, 7, 8, 9, 16};
+    private static final String[] GROUPS = {"COMBAT", "MINING", "FISHING", "FORAGING", "FARMING", "GENERAL", "MISC"};
+    private static final int[] GROUP_STARTS = {0, 2, 7, 8, 9, 10, 16};
     private static final int VIEWMODEL = java.util.Arrays.asList(TABS).indexOf("Viewmodel");
     private static final String[] STYLES = {"Outline", "Filled", "Both"};
     private static final int SIDE = 88;
@@ -244,11 +244,6 @@ public class SettingsScreen extends Screen {
         rows.add(row);
     }
 
-    private void miningOnly(String name, String key) {
-        Set<String> only = Settings.get().miningOnly;
-        toggle(name, () -> only.contains(key), () -> { if (!only.remove(key)) only.add(key); });
-    }
-
     private void slider(String name, int min, int max, IntSupplier value, IntConsumer set) {
         Row row = new Row(Type.SLIDER, name);
         row.min = min;
@@ -441,6 +436,7 @@ public class SettingsScreen extends Screen {
             case "Scatha" -> scathaTab(s);
             case "Fishing" -> fishingTab(s);
             case "Foraging" -> foragingTab(s);
+            case "Garden" -> gardenTab(s);
             case "Locations" -> locations(s);
             case "Routes" -> routes(s);
             case "Utilities" -> utilities(s);
@@ -448,6 +444,7 @@ public class SettingsScreen extends Screen {
             case "Chat & sound" -> chat(s);
             case "HUD" -> hudTab(s);
             case "Media" -> media(s);
+            case "Collections" -> collectionsTab(s);
             case "Performance" -> performance(s);
             case "Visuals" -> visuals(s);
             case "Cosmetics" -> cosmetics(s);
@@ -499,9 +496,6 @@ public class SettingsScreen extends Screen {
         toggle("Precision Mining spot", () -> s.precision, () -> s.precision = !s.precision); swatch("precision");
         colorRow("Precision color when aimed at", "precisionHit");
         toggle("Lantern and wisp radius", () -> s.orbRadius, () -> s.orbRadius = !s.orbRadius); swatch("orb");
-        header("Teleporting");
-        toggle("Ether warp overlay", () -> s.etherwarp, () -> s.etherwarp = !s.etherwarp); swatch("ether");
-        colorRow("Ether warp blocked", "etherBlocked");
         header("Heart of the Mountain perks");
         toggle("Powder on perk tooltips", () -> s.hotmPowderTooltip, () -> s.hotmPowderTooltip = !s.hotmPowderTooltip);
         header("Heart of the Mountain presets");
@@ -516,7 +510,6 @@ public class SettingsScreen extends Screen {
         slider("Idle after (minutes)", 1, 15, () -> s.trackerIdleMinutes, v -> s.trackerIdleMinutes = v);
         header("Profit tracker");
         toggle("Enabled", () -> s.profit, () -> s.profit = !s.profit); swatch("profit");
-        miningOnly("Only on mining islands", "profit");
         toggle("Separate gemstones", () -> s.profitSplit, () -> s.profitSplit = !s.profitSplit);
         button("Prices", () -> Profit.PRICE_MODES[Math.floorMod(s.profitPrices, 3)],
                 () -> s.profitPrices = (s.profitPrices + 1) % 3);
@@ -530,7 +523,6 @@ public class SettingsScreen extends Screen {
         button("Start over", () -> "Reset", Profit::reset);
         header("Powder tracker");
         toggle("Enabled", () -> s.powder, () -> s.powder = !s.powder);
-        miningOnly("Only on mining islands", "powder");
         toggle("Exact numbers", () -> s.powderNumbers, () -> s.powderNumbers = !s.powderNumbers);
         toggle("Powder per hour", () -> s.powderHourly, () -> s.powderHourly = !s.powderHourly);
         toggle("Progress bar", () -> s.powderBar, () -> s.powderBar = !s.powderBar);
@@ -544,23 +536,11 @@ public class SettingsScreen extends Screen {
         toggle("Track glacite", () -> s.powderGlacite, () -> s.powderGlacite = !s.powderGlacite); swatch("powderGlacite");
         slider("Glacite goal (0 = none)", 0, 20000000, () -> s.goalGlacite, v -> s.goalGlacite = v);
         toggle("Count corpses opened", () -> s.powderCorpses, () -> s.powderCorpses = !s.powderCorpses);
-        header("Collection tracker");
-        toggle("Enabled", () -> s.collections, () -> s.collections = !s.collections); swatch("collections");
-        miningOnly("Only on mining islands", "collections");
-        button("Collections to track", () -> "Choose", () -> minecraft.gui.setScreen(new CollectionPickScreen(this)));
-        toggle("Progress bar", () -> s.collectionBar, () -> s.collectionBar = !s.collectionBar); swatch("bar");
-        button("Bar measures", () -> Collections.GOALS[Math.floorMod(s.collectionGoal, 2)],
-                () -> s.collectionGoal = (s.collectionGoal + 1) % 2);
-        colorRow("Completed color", "barDone");
-        toggle("Exact numbers", () -> s.collectionNumbers, () -> s.collectionNumbers = !s.collectionNumbers);
-        toggle("Items per hour", () -> s.collectionHourly, () -> s.collectionHourly = !s.collectionHourly);
-        button("Hourly rate", () -> "Reset", Collections::resetRates);
         header("Bestiary tracker");
         toggle("Enabled", () -> s.bestiary, () -> s.bestiary = !s.bestiary);
         button("Bestiaries to track", () -> "Choose", () -> minecraft.gui.setScreen(new BestiaryPickScreen(this)));
         header("Commissions");
         toggle("Commission display", () -> s.commissions, () -> s.commissions = !s.commissions); swatch("commissions");
-        miningOnly("Only on mining islands", "commissions");
         toggle("What to do", () -> s.commissionHelp, () -> s.commissionHelp = !s.commissionHelp);
         toggle("Hide event commissions", () -> s.hideEventCommissions,
                 () -> s.hideEventCommissions = !s.hideEventCommissions);
@@ -569,9 +549,22 @@ public class SettingsScreen extends Screen {
         toggle("Completion bar", () -> s.commissionBar, () -> s.commissionBar = !s.commissionBar); swatch("commissionBar");
         header("King Talisman");
         toggle("King tracker", () -> s.kingTracker, () -> s.kingTracker = !s.kingTracker); swatch("king");
-        toggle("Show on every island", () -> s.kingEverywhere, () -> s.kingEverywhere = !s.kingEverywhere);
         button("Current king", () -> "Mark visited", KingTracker::markCurrent);
         button("Visited kings", () -> "Reset", KingTracker::reset);
+    }
+
+    // Collections are on every island, so this lives under General
+    private void collectionsTab(Settings s) {
+        header("Collection tracker");
+        toggle("Enabled", () -> s.collections, () -> s.collections = !s.collections); swatch("collections");
+        button("Collections to track", () -> "Choose", () -> minecraft.gui.setScreen(new CollectionPickScreen(this)));
+        toggle("Progress bar", () -> s.collectionBar, () -> s.collectionBar = !s.collectionBar); swatch("bar");
+        button("Bar measures", () -> Collections.GOALS[Math.floorMod(s.collectionGoal, 2)],
+                () -> s.collectionGoal = (s.collectionGoal + 1) % 2);
+        colorRow("Completed color", "barDone");
+        toggle("Exact numbers", () -> s.collectionNumbers, () -> s.collectionNumbers = !s.collectionNumbers);
+        toggle("Items per hour", () -> s.collectionHourly, () -> s.collectionHourly = !s.collectionHourly);
+        button("Hourly rate", () -> "Reset", Collections::resetRates);
     }
 
     private void fishingTab(Settings s) {
@@ -587,8 +580,97 @@ public class SettingsScreen extends Screen {
         slider("Warn at (the cap is 10)", 1, 10, () -> s.fishingCapAt, v -> s.fishingCapAt = v);
         toggle("Warn when one gets old", () -> s.fishingOld, () -> s.fishingOld = !s.fishingOld);
         slider("Minutes", 1, 10, () -> s.fishingOldMinutes, v -> s.fishingOldMinutes = v);
-        header("Water");
-        toggle("Low on air warning", () -> s.airWarning, () -> s.airWarning = !s.airWarning);
+        profitRows(ActivityProfit.FISHING, () -> s.fishingProfit, () -> s.fishingProfit = !s.fishingProfit);
+        // Ported from Feesh by Sleepy-Panda (Apache-2.0)
+        header("Alerts");
+        toggle("Play a sound with alerts", () -> s.fishSounds, () -> s.fishSounds = !s.fishSounds);
+        toggle("Rare sea creatures (yours and your party's)", () -> s.fishRareAlert, () -> s.fishRareAlert = !s.fishRareAlert);
+        toggle("Rare drops", () -> s.fishRareDropAlert, () -> s.fishRareDropAlert = !s.fishRareDropAlert);
+        toggle("Any Reindrake in the lobby (click to warp)", () -> s.fishAnyReindrake, () -> s.fishAnyReindrake = !s.fishAnyReindrake);
+        toggle("Spirit Mask used and back", () -> s.fishSpiritMask, () -> s.fishSpiritMask = !s.fishSpiritMask);
+        toggle("Pet reached max level", () -> s.fishPetMax, () -> s.fishPetMax = !s.fishPetMax);
+        toggle("Hotspot nearby and gone", () -> s.fishHotspot, () -> s.fishHotspot = !s.fishHotspot);
+        toggle("Wormhole gone", () -> s.fishWormhole, () -> s.fishWormhole = !s.fishWormhole);
+        toggle("Fishing with Baits From Sacks off", () -> s.fishBaitSack, () -> s.fishBaitSack = !s.fishBaitSack);
+        toggle("No fishing armor on", () -> s.fishNoArmor, () -> s.fishNoArmor = !s.fishNoArmor);
+        toggle("\"Lootshare!\" in party chat", () -> s.fishLootshareAlert, () -> s.fishLootshareAlert = !s.fishLootshareAlert);
+        toggle("Chum bucket picked up by itself", () -> s.fishChum, () -> s.fishChum = !s.fishChum);
+        toggle("Golden Fish", () -> s.fishGoldenFish, () -> s.fishGoldenFish = !s.fishGoldenFish);
+        toggle("Thunder, Storm or Hurricane bottle charged", () -> s.fishBottle, () -> s.fishBottle = !s.fishBottle);
+        toggle("Salt expired", () -> s.fishSalt, () -> s.fishSalt = !s.fishSalt);
+        toggle("Worm the Fish", () -> s.fishWorm, () -> s.fishWorm = !s.fishWorm);
+        toggle("Fishing Festival over, with your shark count", () -> s.fishFestival, () -> s.fishFestival = !s.fishFestival);
+        toggle("Day and night started", () -> s.fishDayNight, () -> s.fishDayNight = !s.fishDayNight);
+        toggle("New Trophy Fish or Frog", () -> s.fishTrophyDiscovered, () -> s.fishTrophyDiscovered = !s.fishTrophyDiscovered);
+        toggle("Out of air (Moonglade Marsh, Torrhus Canyon)", () -> s.fishOutOfAir, () -> s.fishOutOfAir = !s.fishOutOfAir);
+        toggle("Fishing with a Grappling Hook or whip", () -> s.fishWrongTool, () -> s.fishWrongTool = !s.fishWrongTool);
+        header("Chat");
+        toggle("Party commands (!bsc, !bsc sc, !bsc rate, !bsc dh)", () -> s.fishPartyCommands, () -> s.fishPartyCommands = !s.fishPartyCommands);
+        toggle("Shorter sea creature messages", () -> s.fishCompact, () -> s.fishCompact = !s.fishCompact);
+        toggle("Tell my party about rare sea creatures", () -> s.fishShareCreatures, () -> s.fishShareCreatures = !s.fishShareCreatures);
+        toggle("Tell all chat where Mythic ones are", () -> s.fishShareAllChat, () -> s.fishShareAllChat = !s.fishShareAllChat);
+        toggle("Tell my party when a fishing boss kills me", () -> s.fishDeathMessage, () -> s.fishDeathMessage = !s.fishDeathMessage);
+        toggle("Tell my party about rare drops", () -> s.fishShareDrops, () -> s.fishShareDrops = !s.fishShareDrops);
+        toggle("Hotspot message to share it", () -> s.fishShareHotspot, () -> s.fishShareHotspot = !s.fishShareHotspot);
+        toggle("Tell my party about new trophies", () -> s.fishShareTrophy, () -> s.fishShareTrophy = !s.fishShareTrophy);
+        for (String r : new String[] {"BRONZE", "SILVER", "GOLD", "DIAMOND"}) {
+            toggle("Hide " + r.toLowerCase(java.util.Locale.ROOT) + " Trophy Fish messages", () -> s.fishHideTrophy.contains(r), () -> { if (!s.fishHideTrophy.remove(r)) s.fishHideTrophy.add(r); });
+        }
+        for (String r : new String[] {"BRONZE", "SILVER", "GOLD", "DIAMOND"}) {
+            toggle("Hide " + r.toLowerCase(java.util.Locale.ROOT) + " Trophy Frog messages", () -> s.fishHideFrog.contains(r), () -> { if (!s.fishHideFrog.remove(r)) s.fishHideFrog.add(r); });
+        }
+        toggle("Hide loot share messages in Frozen Blaze", () -> s.fishHideLootshare, () -> s.fishHideLootshare = !s.fishHideLootshare);
+        header("Overlays");
+        toggle("Sea creature tracker (and catches since each rare one)", () -> s.fishScTracker, () -> s.fishScTracker = !s.fishScTracker); swatch("seacreatures");
+        button("Sea creature tracker", () -> "Reset", FishingPlus::reset);
+        toggle("Players and hooks nearby", () -> s.fishNearby, () -> s.fishNearby = !s.fishNearby); swatch("fishextra");
+        toggle("Bait left (hotbar slot 9)", () -> s.fishBait, () -> s.fishBait = !s.fishBait);
+        toggle("Rare sea creatures' health", () -> s.fishScHp, () -> s.fishScHp = !s.fishScHp);
+        toggle("Hook timer over your crosshair", () -> s.fishHookTimer, () -> s.fishHookTimer = !s.fishHookTimer);
+        button("Hook timer shows", () -> s.fishHookMode == 0 ? "Hypixel's countdown" : "Time since cast", () -> s.fishHookMode = 1 - s.fishHookMode);
+        info("Countdown", () -> "Needs Hypixel's Fishing Timer on (SkyBlock Settings > Personal > Fishing)");
+        header("Price commands");
+        info("Pets", () -> "/bscpetprices: levelling fishing pets 1 to 100");
+        info("Gear", () -> "/bscgearprices: crafting gear from fragments");
+        info("Shops", () -> "/bscfearmongerer, /bscjunkerjoel, /bscterry");
+        info("Bests", () -> "/bscbests: your fishing personal bests");
+        header("Items");
+        toggle("Bottle charge on the item", () -> s.fishBottleProgress, () -> s.fishBottleProgress = !s.fishBottleProgress);
+        toggle("R on recombobulated fishing drops", () -> s.fishRecombFlag, () -> s.fishRecombFlag = !s.fishRecombFlag);
+        toggle("Rod parts on the rod", () -> s.fishRodParts, () -> s.fishRodParts = !s.fishRodParts);
+        toggle("Highlight trash enchanted books", () -> s.fishTrashBooks, () -> s.fishTrashBooks = !s.fishTrashBooks);
+        header("World");
+        toggle("Highlight rare sea creatures", () -> s.fishHighlightRare, () -> s.fishHighlightRare = !s.fishHighlightRare);
+        toggle("Hide other players' hooks", () -> s.fishHideHooks, () -> s.fishHideHooks = !s.fishHideHooks);
+        toggle("Hide players near your bobber", () -> s.fishHidePlayersNearBobber, () -> s.fishHidePlayersNearBobber = !s.fishHidePlayersNearBobber);
+        toggle("Hide Tadgang name tags", () -> s.fishHideTadgang, () -> s.fishHideTadgang = !s.fishHideTadgang);
+        header("Personal bests");
+        info("Records", () -> FishingPlus.personalBests().isEmpty() ? "None yet" : String.join(", ", FishingPlus.personalBests()));
+    }
+
+    // A profit tracker's rows: on or off, pause and start over
+    private void profitRows(ActivityProfit tracker, java.util.function.BooleanSupplier on, Runnable flip) {
+        header("Profit tracker");
+        toggle("Enabled", on, flip); swatch(tracker.key);
+        info("Counts", () -> "Drops in your inventory and sacks while you're at it, at their sell price");
+        button("Tracker", () -> tracker.isPaused() ? "Resume" : "Pause", tracker::togglePause);
+        button("Start over", () -> "Reset", tracker::reset);
+    }
+
+    private void gardenTab(Settings s) {
+        header("Garden");
+        toggle("Visitor offer cost and copper", () -> s.gardenVisitors, () -> s.gardenVisitors = !s.gardenVisitors);
+        toggle("Pests and Jacob's contest on screen", () -> s.gardenHud, () -> s.gardenHud = !s.gardenHud);
+        toggle("Outline pests", () -> s.pestOutline, () -> s.pestOutline = !s.pestOutline);
+        toggle("Outline plots that have pests", () -> s.gardenPestPlots, () -> s.gardenPestPlots = !s.gardenPestPlots);
+        toggle("Plot teleport grid next to your inventory", () -> s.gardenPlotMenu, () -> s.gardenPlotMenu = !s.gardenPlotMenu);
+        header("Visitors");
+        toggle("Shopping list of what your visitors want", () -> s.gardenShopping, () -> s.gardenShopping = !s.gardenShopping); swatch("shopping");
+        button("Shopping list", () -> "Clear", GardenPlus::clearShopping);
+        header("Mouse lock");
+        info("Key", () -> GardenPlus.lockKey == null ? "-" : GardenPlus.lockKey.getTranslatedKeyMessage().getString());
+        info("How", () -> "Set the key in Controls (BluesSkyblockClues). Press it in the Garden to stop the mouse turning you");
+        profitRows(ActivityProfit.FARMING, () -> s.gardenProfit, () -> s.gardenProfit = !s.gardenProfit);
     }
 
     private void foragingTab(Settings s) {
@@ -599,6 +681,7 @@ public class SettingsScreen extends Screen {
         header("Sweep");
         toggle("Sweep overlay", () -> s.sweepDisplay, () -> s.sweepDisplay = !s.sweepDisplay); swatch("sweep");
         info("Shows", () -> "Your Sweep while you hold an axe or forage (from the Stats widget in /tablist)");
+        profitRows(ActivityProfit.FORAGING, () -> s.foragingProfit, () -> s.foragingProfit = !s.foragingProfit);
     }
 
     private void scathaTab(Settings s) {
@@ -625,10 +708,6 @@ public class SettingsScreen extends Screen {
     }
 
     private void locations(Settings s) {
-        header("Garden");
-        toggle("Visitor offer cost and copper", () -> s.gardenVisitors, () -> s.gardenVisitors = !s.gardenVisitors);
-        toggle("Pests and Jacob's contest on screen", () -> s.gardenHud, () -> s.gardenHud = !s.gardenHud);
-        toggle("Outline pests", () -> s.pestOutline, () -> s.pestOutline = !s.pestOutline);
         header("Hub events");
         toggle("Diana: burrows and where the next one is", () -> s.diana, () -> s.diana = !s.diana);
         toggle("Hoppity's Hunt: chocolate eggs", () -> s.hoppity, () -> s.hoppity = !s.hoppity);
@@ -688,7 +767,6 @@ public class SettingsScreen extends Screen {
         button("Best run", () -> "Forget", Splits::resetBest);
         header("Mining events");
         toggle("Event display", () -> s.events, () -> s.events = !s.events); swatch("events");
-        toggle("Show on every island", () -> s.eventsEverywhere, () -> s.eventsEverywhere = !s.eventsEverywhere);
         header("Forge reminder");
         toggle("Remind me when forging is done", () -> s.forgeReminder, () -> s.forgeReminder = !s.forgeReminder);
         toggle("Big text on screen", () -> s.forgePopup, () -> s.forgePopup = !s.forgePopup);
@@ -696,28 +774,24 @@ public class SettingsScreen extends Screen {
         info("Waiting on", () -> s.forgeEnds.isEmpty() ? "Nothing" : s.forgeEnds.size() + " item(s). Open the Forge after adding more");
         header("Drill fuel");
         toggle("Show drill fuel", () -> s.drillFuel, () -> s.drillFuel = !s.drillFuel); swatch("drill");
-        miningOnly("Only on mining islands", "drill");
         toggle("Warn when low", () -> s.drillFuelWarn, () -> s.drillFuelWarn = !s.drillFuelWarn);
         slider("Warn below (%)", 1, 50, () -> s.drillWarnPercent, v -> s.drillWarnPercent = v);
         header("Fetchur and Puzzler");
         toggle("Fetchur: show what he wants", () -> s.fetchur, () -> s.fetchur = !s.fetchur); swatch("fetchur");
-        miningOnly("Only on mining islands", "fetchur");
         toggle("Puzzler: mark the block to mine", () -> s.puzzler, () -> s.puzzler = !s.puzzler);
         header("Sky Mall");
         toggle("Show today's Sky Mall buff", () -> s.skyMall, () -> s.skyMall = !s.skyMall); swatch("skymall");
-        miningOnly("Only on mining islands", "skymall");
         header("Pristine tracker");
         toggle("Count pristine procs", () -> s.pristine, () -> s.pristine = !s.pristine); swatch("pristine");
-        miningOnly("Only on mining islands", "pristine");
         button("Pristine count", () -> "Reset", Pristine::reset);
     }
 
     private void slayers(Settings s) {
         header("Timer and boss outline");
-        toggle("Boss spawn and kill timer", () -> s.slayer, () -> s.slayer = !s.slayer); swatch("slayer");
-        toggle("Tell me my splits in chat", () -> s.slayerChat, () -> s.slayerChat = !s.slayerChat);
+        toggle("Boss spawn and kill times in chat", () -> s.slayer, () -> s.slayer = !s.slayer);
         toggle("Outline slayer bosses", () -> s.slayerOutline, () -> s.slayerOutline = !s.slayerOutline); swatch("slayerboss");
         button("Splits", () -> "Reset", Slayer::reset);
+        profitRows(ActivityProfit.SLAYER, () -> s.slayerProfit, () -> s.slayerProfit = !s.slayerProfit);
         header("Revenant Horror (Atoned Horror)");
         toggle("Warn when it charges its big explosion", () -> s.revBoom, () -> s.revBoom = !s.revBoom); swatch("alert");
         header("Tarantula Broodfather");
@@ -800,6 +874,7 @@ public class SettingsScreen extends Screen {
         toggle("Quiz", () -> s.puzzleQuiz, () -> s.puzzleQuiz = !s.puzzleQuiz);
         toggle("Teleport Maze", () -> s.puzzleTpMaze, () -> s.puzzleTpMaze = !s.puzzleTpMaze);
         toggle("Tic Tac Toe", () -> s.puzzleTicTacToe, () -> s.puzzleTicTacToe = !s.puzzleTicTacToe);
+        toggle("Livid (floor 5): outline the real one", () -> s.lividFinder, () -> s.lividFinder = !s.lividFinder);
         colorRow("Do this", "puzzle");
         colorRow("Do this next", "puzzleNext");
         colorRow("Wrong / don't", "puzzleWrong");
@@ -807,15 +882,17 @@ public class SettingsScreen extends Screen {
         header("Floor 7 terminals");
         toggle("Terminal helper", () -> s.terminals, () -> s.terminals = !s.terminals); swatch("terminal");
         toggle("Only show what to click", () -> s.terminalsOnlyNeeded, () -> s.terminalsOnlyNeeded = !s.terminalsOnlyNeeded);
-        info("What it does", () -> "Colours what to click. It never clicks for you");
+        toggle("Block wrong clicks (hold shift to override)", () -> s.terminalsBlockWrong, () -> s.terminalsBlockWrong = !s.terminalsBlockWrong);
+        info("What it does", () -> "Colours what to click and can stop wrong clicks. It never clicks for you");
         header("Score");
         toggle("Score display", () -> s.dungeonScore, () -> s.dungeonScore = !s.dungeonScore);
         toggle("Alert at 300 score", () -> s.scoreAlert, () -> s.scoreAlert = !s.scoreAlert);
         toggle("Count Paul's +10 (when he's in office)", () -> s.scorePaul, () -> s.scorePaul = !s.scorePaul);
         toggle("Party Finder joins: class level and stats link", () -> s.partyFinderStats, () -> s.partyFinderStats = !s.partyFinderStats);
         header("Floor 7 boss");
-        toggle("Phase splits (floor 7 and Kuudra)", () -> s.bossSplits, () -> s.bossSplits = !s.bossSplits);
+        toggle("Phase splits in chat (floor 7 and Kuudra)", () -> s.bossSplits, () -> s.bossSplits = !s.bossSplits);
         toggle("Device helpers (Simon Says, Lights, Arrows, Sharpshooter)", () -> s.devices, () -> s.devices = !s.devices);
+        toggle("Devices: block wrong clicks (sneak to override)", () -> s.devicesBlockWrong, () -> s.devicesBlockWrong = !s.devicesBlockWrong);
         toggle("M7 dragon spawns and alerts", () -> s.m7Dragons, () -> s.m7Dragons = !s.m7Dragons);
         toggle("M7 relics and their cauldrons", () -> s.m7Relics, () -> s.m7Relics = !s.m7Relics);
         header("Kuudra");
@@ -828,7 +905,6 @@ public class SettingsScreen extends Screen {
         info("Prices", () -> "Bazaar sell price, or lowest BIN");
         header("Blood room and Mimic");
         toggle("Watcher move timer", () -> s.bloodTimer, () -> s.bloodTimer = !s.bloodTimer);
-        toggle("Blood camp helper", () -> s.bloodCamp, () -> s.bloodCamp = !s.bloodCamp); swatch("bloodMob");
         toggle("Mimic killed alert", () -> s.mimicAlert, () -> s.mimicAlert = !s.mimicAlert);
         toggle("Tell my party when the Mimic dies", () -> s.mimicParty, () -> s.mimicParty = !s.mimicParty);
         toggle("Outline trapped chests (floors 6 and 7)", () -> s.trappedChests, () -> s.trappedChests = !s.trappedChests);
@@ -838,11 +914,13 @@ public class SettingsScreen extends Screen {
     }
 
     private void utilities(Settings s) {
+        header("Teleporting");
+        toggle("Ether warp overlay", () -> s.etherwarp, () -> s.etherwarp = !s.etherwarp); swatch("ether");
+        colorRow("Ether warp blocked", "etherBlocked");
         header("Combat HUD");
         toggle("Boss health bar", () -> s.bossHp, () -> s.bossHp = !s.bossHp);
         toggle("Damage per second", () -> s.dps, () -> s.dps = !s.dps);
         toggle("Ability cooldowns", () -> s.cooldowns, () -> s.cooldowns = !s.cooldowns);
-        toggle("Health and mana bars", () -> s.statusBars, () -> s.statusBars = !s.statusBars);
         toggle("Booster Cookie and God Potion timers", () -> s.buffs, () -> s.buffs = !s.buffs);
         header("Solvers");
         toggle("Experimentation Table (all three)", () -> s.expSolvers, () -> s.expSolvers = !s.expSolvers);
@@ -851,20 +929,15 @@ public class SettingsScreen extends Screen {
         toggle("Reforge menu: every reforge that fits and what it gives", () -> s.reforgeHelper, () -> s.reforgeHelper = !s.reforgeHelper);
         toggle("Museum: say when an item isn't donated yet", () -> s.museumHelper, () -> s.museumHelper = !s.museumHelper);
         toggle("Minion menu: stored value and next tier cost", () -> s.minionHelper, () -> s.minionHelper = !s.minionHelper);
-        header("Bazaar alerts");
-        toggle("Tell me when an order is outbid or undercut", () -> s.bazaarUndercut, () -> s.bazaarUndercut = !s.bazaarUndercut);
         header("Recipe menu");
         toggle("Allow the recipe menu", () -> s.recipes, () -> s.recipes = !s.recipes);
         button("Recipe menu", () -> "Open", () -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(new RecipeScreen()));
         header("Mayor");
-        toggle("Mayor and Mining Fiesta", () -> s.mayor, () -> s.mayor = !s.mayor); swatch("mayor");
+        toggle("Mayor display", () -> s.mayor, () -> s.mayor = !s.mayor); swatch("mayor");
+        toggle("Show perks", () -> s.mayorPerks, () -> s.mayorPerks = !s.mayorPerks);
         header("Pet");
         toggle("Show pet out", () -> s.pet, () -> s.pet = !s.pet); swatch("pet");
         toggle("Remind me if I have none out", () -> s.petReminder, () -> s.petReminder = !s.petReminder);
-        header("Bazaar orders");
-        toggle("Order list", () -> s.bazaar, () -> s.bazaar = !s.bazaar); swatch("bazaar");
-        toggle("Sound when one fills", () -> s.bazaarSound, () -> s.bazaarSound = !s.bazaarSound);
-        button("Order list", () -> "Clear", () -> s.bazaarOrders.clear());
     }
 
     private void routes(Settings s) {
@@ -884,8 +957,8 @@ public class SettingsScreen extends Screen {
 
     private void visuals(Settings s) {
         header("Players");
-        toggle("Hide nearby players (not in dungeons)", () -> s.hidePlayers, () -> s.hidePlayers = !s.hidePlayers);
-        slider("Within this many blocks (0 = everywhere)", 0, 64, () -> s.hidePlayersRange, v -> s.hidePlayersRange = v);
+        toggle("Hide players near NPCs (not in dungeons)", () -> s.hidePlayers, () -> s.hidePlayers = !s.hidePlayers);
+        slider("Within this many blocks of an NPC", 1, 16, () -> Math.max(1, s.hidePlayersRange), v -> s.hidePlayersRange = v);
         header("World");
         toggle("Fullbright", () -> s.fullbright, () -> s.fullbright = !s.fullbright);
         toggle("Hide fog", () -> s.noFog, () -> s.noFog = !s.noFog);
@@ -955,7 +1028,7 @@ public class SettingsScreen extends Screen {
         button("Auction prices by SkyCofl", () -> "Website", () -> net.minecraft.util.Util.getPlatform()
                 .openUri(java.net.URI.create("https://sky.coflnet.com/data")));
         header("Items");
-        toggle("Storage previews", () -> s.previews, () -> s.previews = !s.previews);
+        toggle("Storage menu: every Ender Chest page and backpack at once", () -> s.previews, () -> s.previews = !s.previews);
         toggle("Item locking", () -> s.locking, () -> s.locking = !s.locking);
         colorRow("Locked slot color", "lock");
         colorRow("Protected item color", "protect");

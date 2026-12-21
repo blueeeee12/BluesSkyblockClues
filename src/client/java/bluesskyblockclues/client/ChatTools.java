@@ -28,7 +28,20 @@ public class ChatTools {
     private record Spot(BlockPos pos, String from, long at) {}
     private static final List<Spot> spots = new ArrayList<>();
 
+    // Where the NPCs near you are, refreshed every few ticks
+    private static List<net.minecraft.world.phys.Vec3> npcs = List.of();
+    private static int npcTicks;
+
     public static void init() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.level == null || !Settings.get().hidePlayers || ++npcTicks % 5 != 0) return;
+            List<net.minecraft.world.phys.Vec3> found = new ArrayList<>();
+            for (Entity e : client.level.entitiesForRendering()) {
+                if (e instanceof Player && e != client.player && e.getUUID().version() != 4) found.add(e.position());
+                else if (e instanceof net.minecraft.world.entity.npc.villager.AbstractVillager) found.add(e.position());
+            }
+            npcs = found;
+        });
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> overlay || !filtered(plain(message.getString())));
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay && Settings.get().chatWaypoints) coords(plain(message.getString()));
@@ -81,11 +94,15 @@ public class ChatTools {
         }
     }
 
-    // Real players have version 4 ids; Hypixel's NPCs don't, so they stay
+    // Players standing near an NPC, so they don't block it. Real players have version 4 ids; Hypixel's NPCs don't,
+    // so the NPCs themselves always stay
     public static boolean hidden(Entity entity, double camX, double camY, double camZ) {
         Settings s = Settings.get();
+        if (FishingPlus.hidden(entity)) return true;
         if (!s.hidePlayers || !(entity instanceof Player) || entity == Minecraft.getInstance().player) return false;
         if (entity.getUUID().version() != 4 || DungeonDoors.inDungeon()) return false;
-        return s.hidePlayersRange <= 0 || entity.distanceToSqr(camX, camY, camZ) < (double) s.hidePlayersRange * s.hidePlayersRange;
+        double reach = (double) Math.max(1, s.hidePlayersRange) * Math.max(1, s.hidePlayersRange);
+        for (var npc : npcs) if (entity.distanceToSqr(npc) < reach) return true;
+        return false;
     }
 }

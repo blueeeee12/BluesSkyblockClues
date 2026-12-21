@@ -73,7 +73,6 @@ public class BluesSkyblockCluesClient implements ClientModInitializer {
         Drill.init();
         MayorInfo.init();
         PetInfo.init();
-        BazaarOrders.init();
         Dwarven.init();
         Pristine.init();
         MobGlow.init();
@@ -92,11 +91,13 @@ public class BluesSkyblockCluesClient implements ClientModInitializer {
         Kuudra.init();
         BossBar.init();
         Cooldowns.init();
-        StatusBars.init();
         Buffs.init();
+        ActivityProfit.init();
+        SweepOverlay.init();
+        FishingPlus.init();
+        PriceCommands.init();
         ExpSolvers.init();
         Islands.init();
-        Undercut.init();
         Diana.init();
         HoppityEggs.init();
         Fossils.init();
@@ -104,7 +105,8 @@ public class BluesSkyblockCluesClient implements ClientModInitializer {
         Reforges.init();
         Museum.init();
         Minions.init();
-        BloodCamp.init();
+        Livid.init();
+        Terminals.init();
         SecretRoutes.init();
         RoomDone.init();
         LeapScreen.register();
@@ -143,6 +145,7 @@ public class BluesSkyblockCluesClient implements ClientModInitializer {
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("bluesskyblockclues", "main"));
         ItemLocking.init(category);
+        GardenPlus.init(category);
         ItemSearch.init(category);
         RecipeScreen.init(category);
         PictureInPicture.key(category);

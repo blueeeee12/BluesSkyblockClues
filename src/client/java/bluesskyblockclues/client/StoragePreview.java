@@ -37,6 +37,8 @@ public class StoragePreview {
 
     private static final Map<String, List<ItemStack>> saved = new HashMap<>();
     private static boolean loaded = false;
+    // Set when going back to Hypixel's own Storage menu, so it isn't swapped out again
+    static boolean stayOnce;
 
     public static void init() {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -50,10 +52,15 @@ public class StoragePreview {
                 ScreenEvents.remove(screen).register(closed -> save(page, chest.getMenu().getContainer()));
             }
 
-            // Show them when hovering an icon in the Storage menu
-            if (title.equals("Storage")) {
-                ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) ->
-                        draw(chest, graphics, mouseX, mouseY));
+            // The Storage menu opens as the storage screen, with every page at once
+            if (title.equals("Storage") && Settings.get().previews) {
+                if (stayOnce) {
+                    stayOnce = false;
+                } else {
+                    client.execute(() -> {
+                        if (client.gui.screen() == chest) client.gui.setScreen(new StorageScreen(chest));
+                    });
+                }
             }
         });
     }

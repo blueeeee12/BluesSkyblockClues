@@ -29,7 +29,8 @@
 		"ChatStackMixin",
 		"HeldItemMixin",
 		"ItemNameMixin",
-		"ParticlePacketMixin"
+		"ParticlePacketMixin",
+		"MouseLockMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

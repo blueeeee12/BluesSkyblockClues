@@ -1,0 +1,429 @@
+{
+"fear": [
+{
+"id": "CANDY_TALISMAN",
+"name": "Candy Talisman",
+"base": [
+[
+"GREEN_CANDY",
+16
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "CANDY_RING",
+"name": "Candy Ring",
+"base": [
+[
+"GREEN_CANDY",
+80
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "BAT_FIREWORK",
+"name": "Bat Firework",
+"base": [
+[
+"GREEN_CANDY",
+100
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "ENCHANTMENT_SUGAR_RUSH_1",
+"name": "Sugar Rush I",
+"base": [
+[
+"GREEN_CANDY",
+64
+]
+],
+"coins": 250000,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "BAT_RING",
+"name": "Bat Ring",
+"base": [
+[
+"GREEN_CANDY",
+64
+]
+],
+"coins": 0,
+"extra": "BAT_TALISMAN",
+"extraN": 1
+},
+{
+"id": "INTIMIDATION_RING",
+"name": "Intimidation Ring",
+"base": [
+[
+"GREEN_CANDY",
+100
+]
+],
+"coins": 10000,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "BAT_ARTIFACT",
+"name": "Bat Artifact",
+"base": [
+[
+"GREEN_CANDY",
+64
+],
+[
+"PURPLE_CANDY",
+64
+]
+],
+"coins": 0,
+"extra": "BAT_TALISMAN",
+"extraN": 1
+},
+{
+"id": "CANDY_ARTIFACT",
+"name": "Candy Artifact",
+"base": [
+[
+"GREEN_CANDY",
+80
+],
+[
+"PURPLE_CANDY",
+32
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "CANDY_RELIC",
+"name": "Candy Relic",
+"base": [
+[
+"GREEN_CANDY",
+80
+],
+[
+"PURPLE_CANDY",
+1056
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "HORSEMAN_CANDLE",
+"name": "Horseman's Candle",
+"base": [
+[
+"PURPLE_CANDY",
+32
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "SPOOKY_HELMET",
+"name": "Spooky Helmet",
+"base": [
+[
+"PURPLE_CANDY",
+64
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "SPOOKY_CHESTPLATE",
+"name": "Spooky Chestplate",
+"base": [
+[
+"PURPLE_CANDY",
+64
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "SPOOKY_LEGGINGS",
+"name": "Spooky Leggings",
+"base": [
+[
+"PURPLE_CANDY",
+64
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "SPOOKY_BOOTS",
+"name": "Spooky Boots",
+"base": [
+[
+"PURPLE_CANDY",
+64
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "BLACK_CAT;4",
+"name": "[Lvl 1] Black Cat",
+"base": [
+[
+"PURPLE_CANDY",
+2000
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "INTIMIDATION_ARTIFACT",
+"name": "Intimidation Artifact",
+"base": [
+[
+"GREEN_CANDY",
+100
+],
+[
+"PURPLE_CANDY",
+100
+]
+],
+"coins": 10000,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "ENCHANTMENT_LIFE_STEAL_4",
+"name": "Life Steal IV",
+"base": [
+[
+"PURPLE_CANDY",
+32
+]
+],
+"coins": 1500000,
+"extra": null,
+"extraN": 1
+}
+],
+"joel": [
+{
+"id": "ENCHANTMENT_LUCK_OF_THE_SEA_6",
+"name": "Luck of the Sea VI",
+"base": [
+[
+"RUSTY_COIN",
+16
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "HERMIT_CRAB;0",
+"name": "[Lvl 1] Hermit Crab",
+"base": [
+[
+"RUSTY_COIN",
+32
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "JUNK_TALISMAN",
+"name": "Junk Talisman",
+"base": [
+[
+"RUSTY_COIN",
+32
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "JUNK_RING",
+"name": "Junk Ring",
+"base": [
+[
+"BUSTED_BELT_BUCKLE",
+4
+],
+[
+"RUSTY_COIN",
+32
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "JUNK_ARTIFACT",
+"name": "Junk Artifact",
+"base": [
+[
+"OLD_LEATHER_BOOT",
+1
+],
+[
+"BUSTED_BELT_BUCKLE",
+4
+],
+[
+"RUSTY_COIN",
+32
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "STINGY_SINKER",
+"name": "Stingy Sinker",
+"base": [
+[
+"RUSTY_COIN",
+64
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "SPEEDY_LINE",
+"name": "Speedy Line",
+"base": [
+[
+"BUSTED_BELT_BUCKLE",
+8
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "GOLD_BOTTLE_CAP",
+"name": "Gold Bottle Cap",
+"base": [
+[
+"RUSTY_COIN",
+512
+],
+[
+"BUSTED_BELT_BUCKLE",
+64
+],
+[
+"OLD_LEATHER_BOOT",
+8
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+}
+],
+"terry": [
+{
+"id": "FROZEN_BAUBLE",
+"name": "Frozen Bauble",
+"base": [
+[
+"ICE_HUNK",
+64
+],
+[
+"BLUE_ICE_HUNK",
+32
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "TERRY_SNOWGLOBE",
+"name": "Terry's Snowglobe",
+"base": [
+[
+"ICE_HUNK",
+32
+],
+[
+"BLUE_ICE_HUNK",
+8
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "RUSTY_ANCHOR",
+"name": "Rusty Anchor",
+"base": [
+[
+"BLUE_ICE_HUNK",
+64
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+},
+{
+"id": "SALT_CUBE",
+"name": "Salt Cube",
+"base": [
+[
+"ICE_HUNK",
+64
+]
+],
+"coins": 0,
+"extra": null,
+"extraN": 1
+}
+]
+}

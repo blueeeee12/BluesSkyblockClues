@@ -75,6 +75,8 @@ public class Settings {
         public String item;
         public int material;
         public Integer dye;
+        // A color variant of a swappable skin, like GLACIAL_DIVAN_ROSE
+        public String variant;
         public int glint;
         public String trim;
         public String trimColor;
@@ -170,6 +172,31 @@ public class Settings {
     // The pet you have out, from the last message about it
     public String petOut = "";
     public boolean bazaar = true;
+    public boolean mayorPerks = true;
+    public boolean slayerProfit = true;
+    public boolean foragingProfit = true;
+    public boolean fishingProfit = true;
+    public boolean gardenProfit = true;
+    public boolean gardenPestPlots = true;
+    // Fishing (ported from Feesh)
+    public boolean fishSounds = true, fishRareAlert = true, fishRareDropAlert = true, fishAnyReindrake = true, fishSpiritMask = true;
+    public boolean fishPetMax = true, fishHotspot = true, fishWormhole = true, fishBaitSack = true, fishNoArmor = false;
+    public boolean fishLootshareAlert = true, fishChum = true, fishGoldenFish = true, fishBottle = true, fishSalt = true;
+    public boolean fishWorm = true, fishFestival = true, fishDayNight = false, fishTrophyDiscovered = true, fishOutOfAir = true;
+    public boolean fishWrongTool = true, fishPartyCommands = true, fishCompact = false, fishShareCreatures = false;
+    public boolean fishShareAllChat = false, fishDeathMessage = true, fishShareDrops = false, fishShareHotspot = true;
+    public boolean fishShareTrophy = false, fishHideLootshare = false, fishScTracker = true, fishNearby = true, fishBait = true;
+    public boolean fishScHp = true, fishBottleProgress = true, fishRecombFlag = true, fishRodParts = true, fishTrashBooks = false;
+    public boolean fishHookTimer = true;
+    // 0: Hypixel's countdown until you reel in; 1: time since you cast
+    public int fishHookMode = 0;
+    public boolean fishHideHooks = false, fishHighlightRare = true, fishHidePlayersNearBobber = false, fishHideTadgang = false;
+    public String fishTrashBookNames = "Angler, Caster, Frail, Spiked Hook, Magnet, Blessing, Corruption";
+    public java.util.Set<String> fishHideTrophy = new java.util.HashSet<>();
+    public java.util.Set<String> fishHideFrog = new java.util.HashSet<>();
+    public java.util.Map<String, Integer> fishBests = new java.util.LinkedHashMap<>();
+    public boolean gardenPlotMenu = true;
+    public boolean gardenShopping = true;
     public boolean bazaarSound = true;
     public boolean fetchur = true;
     public boolean puzzler = true;
@@ -226,7 +253,6 @@ public class Settings {
     public boolean bossHp = true;
     public boolean dps;
     public boolean cooldowns = true;
-    public boolean statusBars;
     public boolean buffs = true;
     public boolean expSolvers = true;
     public boolean harpSolver = true;
@@ -243,6 +269,10 @@ public class Settings {
     public boolean reforgeHelper = true;
     public boolean museumHelper = true;
     public boolean minionHelper = true;
+    public boolean lividFinder = true;
+    // Stop clicks on the wrong slot in terminals and the wrong button or arrow on devices (shift or sneak to override)
+    public boolean terminalsBlockWrong = true;
+    public boolean devicesBlockWrong = true;
     // Museum entries seen in your Museum's pages
     public java.util.Set<String> museumDonated = new java.util.HashSet<>();
     // What each of your bazaar orders was placed at, per coin, by "type|item"

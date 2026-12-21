@@ -139,6 +139,12 @@ public class Outfit {
         }
         Settings.Look look = looks.get(key(real, slot));
         if (look == null) return real;
+        // Right after joining, the item list that other items' looks come from may not be loaded yet. Ask for it and show
+        // the real item for now, without remembering that, so the look appears once the list is there
+        if (look.item != null && Recipes.lookup(look.item) == null && look.material == 0) {
+            if (Recipes.items().isEmpty()) Recipes.ensure();
+            return real;
+        }
         if (real.isEmpty()) {
             if (emptyCache[slot] == null) emptyCache[slot] = build(look, real, slot);
             return emptyCache[slot];
@@ -161,7 +167,17 @@ public class Outfit {
         }
         try {
             if (look.name != null && !look.name.isBlank()) stack.set(DataComponents.CUSTOM_NAME, NameFormat.parse(look.name));
-            if (look.dye != null) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(look.dye));
+            if (look.dye != null && !isHead(stack)) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(look.dye));
+            // Head skins get the color variant picked for them instead
+            SkinVariants.Variant variant = SkinVariants.variant(look.variant);
+            if (variant != null && isHead(stack)) {
+                boolean named = stack.has(DataComponents.CUSTOM_NAME);
+                SkinVariants.apply(stack, variant);
+                if (!named) {
+                    var family = SkinVariants.family(SkinVariants.familyFor(look, real));
+                    if (family != null) stack.set(DataComponents.CUSTOM_NAME, Component.literal(family.name() + " (" + variant.name() + ")"));
+                }
+            }
             if (look.glint == 1) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
             else if (look.glint == 2) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false);
             Holder<TrimPattern> pattern = holder(Registries.TRIM_PATTERN, look.trim);

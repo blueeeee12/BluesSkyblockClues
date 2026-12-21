@@ -28,7 +28,7 @@ public class KingTracker {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("bluesskyblockclues", "king"), (graphics, delta) -> {
             Settings s = Settings.get();
             if (s.kingTracker && !Hud.editing() && Minecraft.getInstance().player != null
-                    && (Stats.area().equals("Dwarven Mines") || s.kingEverywhere && !Stats.area().isEmpty())) {
+                    && Stats.area().equals("Dwarven Mines")) {
                 Hud.draw(graphics, "king", Cache.lines("king", () -> lines(System.currentTimeMillis())));
             }
         });

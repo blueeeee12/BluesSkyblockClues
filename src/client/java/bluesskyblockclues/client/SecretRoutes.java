@@ -314,6 +314,15 @@ public class SecretRoutes {
         lastScan = now;
         Room room = scan(c[0], c[1]);
         if (room != null && room.turn != null) {
+            // A bigger room can be found again from a part that hadn't loaded the first time. That made a second copy
+            // with its own route and step, and the two took turns showing. Join it to the one already known instead
+            for (Room known : seen) {
+                if (known.info.name().equals(room.info.name())) {
+                    known.parts.addAll(room.parts);
+                    enter(known);
+                    return;
+                }
+            }
             seen.add(room);
             enter(room);
         }

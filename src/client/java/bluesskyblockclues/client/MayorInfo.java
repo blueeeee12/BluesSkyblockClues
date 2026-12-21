@@ -14,10 +14,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
-// The mayor and their perks, from Hypixel's public election data, and whether Cole's Mining Fiesta is on
+// The mayor (and minister), from Hypixel's public election data. Perks show only when that's turned on
 public class MayorInfo {
     private static final String URL = "https://api.hypixel.net/v2/resources/skyblock/election";
     private static volatile List<String> lines = List.of();
+    private static volatile List<String> withPerks = List.of();
     private static volatile boolean fetching;
     private static long nextFetch;
 
@@ -28,7 +29,7 @@ public class MayorInfo {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("bluesskyblockclues", "mayor"), (graphics, delta) -> {
             if (Settings.get().mayor && !Hud.editing() && Minecraft.getInstance().player != null
                     && !Stats.area().isEmpty() && !lines.isEmpty()) {
-                Hud.draw(graphics, "mayor", lines);
+                Hud.draw(graphics, "mayor", Settings.get().mayorPerks ? withPerks : lines);
             }
         });
     }
@@ -42,7 +43,9 @@ public class MayorInfo {
         Cache.HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString()).whenComplete((response, error) -> {
             try {
                 if (error != null || response.statusCode() != 200) throw new IllegalStateException("No mayor", error);
-                lines = parse(JsonParser.parseString(response.body()).getAsJsonObject());
+                JsonObject root = JsonParser.parseString(response.body()).getAsJsonObject();
+                lines = parse(root, false);
+                withPerks = parse(root, true);
             } catch (Exception e) {
                 System.out.println("[BluesSkyblockClues] Couldn't get the mayor: " + e);
                 nextFetch = System.currentTimeMillis() + 300_000;
@@ -53,28 +56,19 @@ public class MayorInfo {
     }
 
     // What to show for the answer the election data gives
-    static List<String> parse(JsonObject root) {
+    static List<String> parse(JsonObject root, boolean showPerks) {
         List<String> lines = new ArrayList<>();
         if (!root.has("mayor")) return lines;
         JsonObject mayor = root.getAsJsonObject("mayor");
-        List<String> perks = new ArrayList<>();
-        boolean fiesta = false;
-        if (mayor.has("perks")) {
-            for (JsonElement perk : mayor.getAsJsonArray("perks")) {
-                String name = perk.getAsJsonObject().get("name").getAsString();
-                perks.add(name);
-                fiesta |= name.equals("Mining Fiesta");
-            }
-        }
         lines.add("Mayor: " + mayor.get("name").getAsString());
-        if (!perks.isEmpty()) lines.add("  " + String.join(", ", perks));
+        if (showPerks && mayor.has("perks")) {
+            for (JsonElement perk : mayor.getAsJsonArray("perks")) lines.add("  " + perk.getAsJsonObject().get("name").getAsString());
+        }
         if (mayor.has("minister") && mayor.get("minister").isJsonObject()) {
             JsonObject minister = mayor.getAsJsonObject("minister");
             String perk = minister.has("perk") ? minister.getAsJsonObject("perk").get("name").getAsString() : "";
-            lines.add("Minister: " + minister.get("name").getAsString() + (perk.isEmpty() ? "" : " (" + perk + ")"));
-            fiesta |= perk.equals("Mining Fiesta");
+            lines.add("Minister: " + minister.get("name").getAsString() + (showPerks && !perk.isEmpty() ? " (" + perk + ")" : ""));
         }
-        if (fiesta) lines.add("Mining Fiesta perk is active");
         return lines;
     }
 }

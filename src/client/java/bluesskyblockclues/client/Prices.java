@@ -281,11 +281,19 @@ public class Prices {
 
         if (s.priceValue) {
             Map<String, Double> parts = upgrades(tag);
-            double base = market != null ? market[0] : a == null ? -1 : a.lowest();
-            if (!parts.isEmpty() && base > 0) {
+            if (a == null && market == null && !bazaar.isEmpty()) a = auction(key);
+            // The item itself: its market price, or what an NPC pays when it has no market
+            double base = market != null ? market[0] : a != null && a.lowest() > 0 ? a.lowest() : npc.getOrDefault(key.id(), -1.0);
+            if (!parts.isEmpty()) {
+                double added = parts.values().stream().mapToDouble(Double::doubleValue).sum();
+                if (base > 0) {
+                    tooltip.add(Component.literal("  Item: " + coins(base * count)).withStyle(ChatFormatting.DARK_GRAY));
+                } else {
+                    tooltip.add(Component.literal("  Item: price not known yet").withStyle(ChatFormatting.DARK_GRAY));
+                }
                 parts.forEach((name, value) -> tooltip.add(Component.literal("  + " + name + ": " + coins(value))
                         .withStyle(ChatFormatting.DARK_GRAY)));
-                double value = base * count + parts.values().stream().mapToDouble(Double::doubleValue).sum();
+                double value = Math.max(0, base) * count + added;
                 line(tooltip, "Estimated value", ChatFormatting.GREEN, value, 1);
             }
         }

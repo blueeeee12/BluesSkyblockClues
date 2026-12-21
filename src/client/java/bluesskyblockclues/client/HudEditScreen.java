@@ -51,26 +51,26 @@ public class HudEditScreen extends Screen {
             case "scatha" -> List.of("Scathas: 12  Stoneworms: 48", "Since last pet: 12  Pets: 0",
                     "Pet odds by now: 8.6%", "Next worm: 17s");
             case "drill" -> List.of("Drill fuel: 1,840/3,000 (61%)");
-            case "mayor" -> List.of("Mayor: Cole", "  Prospection, Mining Fiesta", "Mining Fiesta perk is active");
+            case "mayor" -> Settings.get().mayorPerks ? List.of("Mayor: Cole", "  Prospection", "  Mining Fiesta", "Minister: Diana (Lucky!)") : List.of("Mayor: Cole", "Minister: Diana");
             case "pet" -> List.of("Pet: Golden Dragon");
             case "fetchur" -> List.of("Fetchur: 20x Mithril");
             case "skymall" -> List.of("Sky Mall: +50\u26CF Mining Fortune");
-            case "slayer" -> List.of("Spawning: 41.2s", "Killing: 12.3s");
             case "secrets" -> List.of("Room: Altar-6", "Secret 2/6: Chest / lever");
             case "blaze" -> List.of("Hellion shield: ASHEN", "Use a Firedust, Kindlebane or Pyrochaos dagger", "In hand: ASHEN  OK");
             case "dungeonmap" -> List.of("Dungeon map");
             case "roomnext" -> List.of("");
             case "score" -> List.of("Score: 287 (S)", "  Skill 96  Explore 88  Speed 100  Bonus 3", "  Crypts 3/5  Secrets 92%/100%", "  Deaths: Steve 1");
-            case "bosssplits" -> List.of("Boss splits", "  Maxor  32.1s", "  Storm  41.0s", "  Terminals  48.2s", "  Total  2:01");
             case "kuudrahp" -> List.of("Kuudra: 62.5%");
             case "bosshp" -> List.of("", "");
             case "dps" -> List.of("DPS: 1,234,567");
             case "cooldowns" -> List.of("Spirit Sceptre: 2.4s", "Wither Shield: READY");
-            case "bars" -> List.of("", "");
             case "buffs" -> List.of("Cookie: 3d 4h", "God Potion: 12:34:56");
+            case "slayerprofit", "foragingprofit", "fishingprofit", "farmingprofit" -> ActivityProfit.sample(name);
+            case "seacreatures" -> List.of("Sea creatures: 212  (640/h)", "  Squid: 80 (37.7%)", "  Thunder: 2 (0.9%)", "Double hooks: 31 (14.6%)", "  Since last Thunder: 44");
+            case "fishextra" -> List.of("Nearby: 2 players, 3 hooks", "Bait: Hot Bait x48", "Thunder 12.4M/35M\u2764");
+            case "shopping" -> List.of("Visitor shopping list (2)", "  160x Enchanted Carrot  51.2k", "  2x Box of Seeds  1.1M", "Cost: 1.2M");
             case "garden" -> List.of("Pests: 3", "  in plots 4, 7", "Jacob's contest in 12m 30s");
             case "pristine" -> List.of("Pristine: 12 procs, 340 gems", "  96 procs/hr", "  210 Flawed Sapphire Gemstone");
-            case "bazaar" -> List.of("Bazaar orders (2)", "Buy 160x Mithril", "DONE Sell 64x Titanium  claim it");
             case "events" -> List.of("Mining events", "Dwarven: Raffle 2m", "Hollows: 2x Powder 11m");
             case "profit" -> List.of("Mining profit: 1.25M  (4.10M/h)", "Gemstones: 900.0k",
                     "  Fine Ruby Gemstone x40  900.0k", "Everything else: 350.0k", "  Enchanted Mithril x250  350.0k");
@@ -89,7 +89,6 @@ public class HudEditScreen extends Screen {
         if (name.equals("dungeonmap")) return DungeonMap.SIZE;
         if (name.equals("roomnext")) return RoomDone.WIDTH;
         if (name.equals("bosshp")) return BossBar.WIDTH;
-        if (name.equals("bars")) return StatusBars.WIDTH;
         return sample(name).stream().mapToInt(font::width).max().orElse(20);
     }
 
@@ -104,8 +103,7 @@ public class HudEditScreen extends Screen {
                 : name.equals("inventory") ? InventoryHud.height()
                 : name.equals("dungeonmap") ? DungeonMap.SIZE
                 : name.equals("roomnext") ? RoomDone.HEIGHT
-                : name.equals("bosshp") ? BossBar.HEIGHT
-                : name.equals("bars") ? StatusBars.HEIGHT : sample(name).size() * 10;
+                : name.equals("bosshp") ? BossBar.HEIGHT : sample(name).size() * 10;
         int h = Math.round(tall * scale);
         int x = Hud.x(name, width);
         return new int[] {x, Hud.y(name, height), w, h};
@@ -157,8 +155,6 @@ public class HudEditScreen extends Screen {
                 });
             } else if (name.equals("bosshp")) {
                 Hud.scaled(graphics, name, x, y, () -> BossBar.drawAt(graphics, x, y, "Necron", 600_000_000, 1_000_000_000));
-            } else if (name.equals("bars")) {
-                Hud.scaled(graphics, name, x, y, () -> StatusBars.drawAt(graphics, x, y, new double[] {1800, 2400, 900, 1500}));
             } else if (name.equals("roomnext")) {
                 Hud.scaled(graphics, name, x, y, () -> RoomDone.drawAt(graphics, x, y, 255));
             } else if (name.equals("minimap")) {
@@ -231,7 +227,7 @@ public class HudEditScreen extends Screen {
         minecraft.gui.setScreen(switch (name) {
             case "stats", "ping", "tps", "fps" -> SettingsScreen.at("HUD", "On-screen text", this);
             case "profit" -> SettingsScreen.at("Trackers", "Profit tracker", this);
-            case "collections" -> SettingsScreen.at("Trackers", "Collection tracker", this);
+            case "collections" -> SettingsScreen.at("Collections", "Collection tracker", this);
             case "commissions" -> SettingsScreen.at("Trackers", "Commissions", this);
             case "king" -> SettingsScreen.at("Trackers", "King Talisman", this);
             case "powder" -> SettingsScreen.at("Trackers", "Powder tracker", this);
@@ -243,17 +239,21 @@ public class HudEditScreen extends Screen {
             case "fetchur" -> SettingsScreen.at("Locations", "Fetchur and Puzzler", this);
             case "skymall" -> SettingsScreen.at("Locations", "Sky Mall", this);
             case "pristine" -> SettingsScreen.at("Locations", "Pristine tracker", this);
-            case "slayer" -> SettingsScreen.at("Slayers", "Blaze", this);
             case "secrets" -> SettingsScreen.at("Dungeons", "Secret routes", this);
             case "blaze" -> SettingsScreen.at("Slayers", "Blaze", this);
             case "dungeonmap" -> SettingsScreen.at("Dungeons", "Dungeon map", this);
             case "roomnext" -> SettingsScreen.at("Dungeons", "Secret routes", this);
             case "score" -> SettingsScreen.at("Dungeons", "Score", this);
-            case "bosssplits" -> SettingsScreen.at("Dungeons", "Floor 7 boss", this);
             case "kuudrahp" -> SettingsScreen.at("Dungeons", "Kuudra", this);
-            case "bosshp", "dps", "cooldowns", "bars", "buffs" -> SettingsScreen.at("Utilities", "Combat HUD", this);
-            case "garden" -> SettingsScreen.at("Locations", "Garden", this);
-            case "bazaar" -> SettingsScreen.at("Utilities", "Bazaar orders", this);
+            case "bosshp", "dps", "cooldowns", "buffs" -> SettingsScreen.at("Utilities", "Combat HUD", this);
+            case "garden" -> SettingsScreen.at("Garden", "Garden", this);
+            case "shopping" -> SettingsScreen.at("Garden", "Visitors", this);
+            case "seacreatures" -> SettingsScreen.at("Fishing", "Overlays", this);
+            case "fishextra" -> SettingsScreen.at("Fishing", "Overlays", this);
+            case "slayerprofit" -> SettingsScreen.at("Slayers", "Profit tracker", this);
+            case "foragingprofit" -> SettingsScreen.at("Foraging", "Profit tracker", this);
+            case "fishingprofit" -> SettingsScreen.at("Fishing", "Profit tracker", this);
+            case "farmingprofit" -> SettingsScreen.at("Garden", "Profit tracker", this);
             case "splits" -> SettingsScreen.at("Locations", "Nucleus run splits", this);
             case "music" -> SettingsScreen.at("Media", "Spotify player", this);
             case "inventory" -> SettingsScreen.at("HUD", "Inventory HUD", this);

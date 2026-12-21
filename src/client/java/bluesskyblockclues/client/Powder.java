@@ -47,7 +47,7 @@ public class Powder {
             if (!overlay) onChat(ChatFormatting.stripFormatting(message.getString()));
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("bluesskyblockclues", "powder"), (graphics, delta) -> {
-            if (Settings.get().powder && !Hud.editing() && Minecraft.getInstance().player != null && (onMiningIsland() || !Settings.get().miningOnly.contains("powder"))) {
+            if (Settings.get().powder && !Hud.editing() && Minecraft.getInstance().player != null && onMiningIsland()) {
                 draw(graphics);
             }
         });

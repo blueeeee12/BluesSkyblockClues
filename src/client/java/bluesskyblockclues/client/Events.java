@@ -40,7 +40,7 @@ public class Events {
 
     private static boolean shown() {
         Settings s = Settings.get();
-        return s.events && !Stats.area().isEmpty() && (s.eventsEverywhere || Powder.onMiningIsland());
+        return s.events && !Stats.area().isEmpty() && Powder.onMiningIsland();
     }
 
     static void fetch() {

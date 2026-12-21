@@ -6,7 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 // Positions and drawing for the movable on-screen text
 public class Hud {
-    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "drill", "mayor", "pet", "bazaar", "fetchur", "skymall", "pristine", "slayer", "blaze", "secrets", "dungeonmap", "roomnext", "score", "bosssplits", "kuudrahp", "bosshp", "dps", "cooldowns", "bars", "buffs", "garden", "minimap", "scatha", "fishing", "foraging", "sweep", "splits", "music", "inventory");
+    public static final List<String> ELEMENTS = List.of("stats", "ping", "tps", "fps", "profit", "collections", "commissions", "king", "powder", "chests", "events", "drill", "mayor", "pet", "fetchur", "skymall", "pristine", "blaze", "secrets", "dungeonmap", "roomnext", "score", "kuudrahp", "bosshp", "dps", "cooldowns", "buffs", "garden", "slayerprofit", "foragingprofit", "fishingprofit", "farmingprofit", "shopping", "seacreatures", "fishextra", "minimap", "scatha", "fishing", "foraging", "sweep", "splits", "music", "inventory");
 
     public static int[] defaultPos(String name) {
         return switch (name) {
@@ -23,24 +23,24 @@ public class Hud {
             case "drill" -> new int[] {110, 60};
             case "mayor" -> new int[] {320, 60};
             case "pet" -> new int[] {320, 100};
-            case "bazaar" -> new int[] {320, 120};
             case "fetchur" -> new int[] {320, 150};
             case "skymall" -> new int[] {320, 170};
             case "pristine" -> new int[] {320, 190};
-            case "slayer" -> new int[] {320, 210};
             case "blaze" -> new int[] {320, 235};
             case "secrets" -> new int[] {200, 150};
             case "dungeonmap" -> new int[] {5, 130};
             case "roomnext" -> new int[] {180, 60};
             case "score" -> new int[] {5, 280};
-            case "bosssplits" -> new int[] {420, 60};
             case "kuudrahp" -> new int[] {420, 140};
             case "bosshp" -> new int[] {170, 8};
             case "dps" -> new int[] {170, 30};
             case "cooldowns" -> new int[] {420, 160};
-            case "bars" -> new int[] {420, 220};
             case "buffs" -> new int[] {420, 250};
             case "garden" -> new int[] {420, 270};
+            case "shopping" -> new int[] {420, 320};
+            case "seacreatures" -> new int[] {5, 120};
+            case "fishextra" -> new int[] {5, 90};
+            case "slayerprofit", "foragingprofit", "fishingprofit", "farmingprofit" -> new int[] {5, 260};
             case "scatha" -> new int[] {110, 155};
             case "minimap" -> new int[] {320, 5};
             case "splits" -> new int[] {250, 140};
@@ -95,9 +95,17 @@ public class Hud {
         pose.popMatrix();
     }
 
-    // Mining text set to show only on mining islands, while you're somewhere else
+    // Mining text, which only shows on mining islands
+    private static final java.util.Set<String> MINING = java.util.Set.of("profit", "items", "powder", "commissions",
+            "drill", "pristine", "skymall", "fetchur");
+
+    public static boolean miningOnly(String name) {
+        return MINING.contains(name);
+    }
+
+    // Mining text while you're somewhere other than a mining island
     public static boolean hiddenHere(String name) {
-        return !editing() && Settings.get().miningOnly.contains(name) && !Stats.miningIsland();
+        return !editing() && MINING.contains(name) && !Stats.miningIsland();
     }
 
     // Elements that can be turned on and off from the HUD mover, as { is it on, flip it }

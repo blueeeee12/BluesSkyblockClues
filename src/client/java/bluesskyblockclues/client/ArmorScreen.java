@@ -37,6 +37,8 @@ public class ArmorScreen extends Screen {
     private static final String SYMBOLS = "\u2605\u272A\u269A\u2764\u2726\u2694\u2620\u273F\u2666\u27A4\u272F\u26A1\u2742\u2727\u2618\u2600\u263D\u2744\u266B\u2726\u25C6\u2B50\u2716\u2713\u2622\u2721";
     private RemotePlayer model;
     private int picking = -1;
+    // True when the picker is choosing a color variant of a head skin
+    private boolean variantPick;
     private int coloring = -1;
     private int renaming = -1;
     // The color being picked, as hue, saturation, brightness
@@ -156,7 +158,8 @@ public class ArmorScreen extends Screen {
 
     private List<Recipes.Item> choices() {
         String query = search.getValue().strip().toLowerCase();
-        String key = picking + "|" + query + "|" + System.identityHashCode(Recipes.items());
+        String key = picking + "|" + query + "|" + System.identityHashCode(Recipes.items())
+                + "|" + System.identityHashCode(Outfit.worn(picking));
         if (key.equals(shownFor)) return shown;
         shownFor = key;
         EquipmentSlot slot = Outfit.SLOTS[picking];
@@ -186,7 +189,13 @@ public class ArmorScreen extends Screen {
         mode(newPicking, newColoring, -1);
     }
 
+    void pickVariant(int slot) {
+        mode(slot, -1);
+        variantPick = true;
+    }
+
     private void mode(int newPicking, int newColoring, int newRenaming) {
+        variantPick = false;
         picking = newPicking;
         coloring = newColoring;
         renaming = newRenaming;
@@ -290,12 +299,27 @@ public class ArmorScreen extends Screen {
                     dress();
                 }, "Trim color");
             }
-            // The dye swatch opens the color picker
-            Integer dye = look == null ? null : look.dye;
-            Ui.box(g, bx, by, 16, 11, dye == null ? 0xFF404040 : 0xFF000000 | dye);
-            if (dye == null) g.centeredText(font, "?", bx + 8, by + 2, 0xFFAAAAAA);
-            areas.add(new Area(bx, by, 16, 11, () -> mode(-1, slot), null));
-            if (Ui.over(mouseX, mouseY, bx, by, 16, 11)) tip = List.of(Component.literal("Dye color (works on leather)"));
+            String family = SkinVariants.familyFor(look, real);
+            if (family != null || Outfit.isHead(shown)) {
+                // Head skins: the swatch opens the skin's own color variants
+                var known = SkinVariants.family(family);
+                Ui.box(g, bx, by, 16, 11, known == null ? 0xFF303030 : 0xFF6A4BA8);
+                g.centeredText(font, known == null ? "-" : "\u25C6", bx + 8, by + 2, known == null ? 0xFF777777 : 0xFFFFFFFF);
+                areas.add(new Area(bx, by, 16, 11, known == null ? null : () -> pickVariant(slot), null));
+                if (Ui.over(mouseX, mouseY, bx, by, 16, 11)) {
+                    var now = SkinVariants.variant(look == null ? null : look.variant);
+                    tip = known == null ? List.of(Component.literal("This skin has no color variants"))
+                            : List.of(Component.literal("Color: pick one of this skin's " + known.variants().size() + " colors"),
+                            Component.literal(now == null ? "Now: its own color" : "Now: " + now.name()).withStyle(ChatFormatting.DARK_GRAY));
+                }
+            } else {
+                // The dye swatch opens the color picker
+                Integer dye = look == null ? null : look.dye;
+                Ui.box(g, bx, by, 16, 11, dye == null ? 0xFF404040 : 0xFF000000 | dye);
+                if (dye == null) g.centeredText(font, "?", bx + 8, by + 2, 0xFFAAAAAA);
+                areas.add(new Area(bx, by, 16, 11, () -> mode(-1, slot), null));
+                if (Ui.over(mouseX, mouseY, bx, by, 16, 11)) tip = List.of(Component.literal("Dye color (works on leather)"));
+            }
             bx += 19;
             int glint = look == null ? 0 : look.glint;
             button(g, bx, by, 56, 11, Outfit.GLINTS[glint], glint == 1 ? Ui.ON : Ui.PLAIN, () -> {
@@ -450,6 +474,10 @@ public class ArmorScreen extends Screen {
         int rw = listW();
         Ui.field(g, rx + 4, y + 32, rw - 66, 16, search.isFocused());
         button(g, rx + rw - 58, y + 33, 56, 14, "Back", Ui.PLAIN, () -> mode(-1, -1), null);
+        if (variantPick) {
+            drawVariants(g, rx, rw, y, h);
+            return;
+        }
         g.text(font, NAMES[picking] + (picking == 4 ? ": pick a look for your held item" : ""), rx + 4, y + 52, 0xFF8A8A8A, false);
         if (Recipes.items().isEmpty()) {
             g.text(font, Recipes.status().isEmpty() ? "Loading items..." : Recipes.status(), rx + 4, y + 66, 0xFFAAAAAA, false);
@@ -481,6 +509,50 @@ public class ArmorScreen extends Screen {
             if (over) tip = List.of(Component.literal(item.name()), Component.literal("Click to try it on").withStyle(ChatFormatting.DARK_GRAY));
         }
         if (items.isEmpty()) g.text(font, "Nothing matches.", rx + 4, y + 66, 0xFFAAAAAA, false);
+    }
+
+    // Every color of the skin in this slot, as heads to click
+    private void drawVariants(GuiGraphicsExtractor g, int rx, int rw, int y, int h) {
+        int slot = picking;
+        Settings.Look look = Outfit.peek(slot);
+        var family = SkinVariants.family(SkinVariants.familyFor(look, Outfit.worn(slot)));
+        if (family == null) {
+            g.text(font, "This skin has no color variants.", rx + 4, y + 52, 0xFFAAAAAA, false);
+            return;
+        }
+        g.text(font, family.name() + ": pick a color", rx + 4, y + 52, 0xFF8A8A8A, false);
+        button(g, rx + rw - 58, y + 50, 56, 12, "Its own", Ui.PLAIN, () -> {
+            Outfit.edit(slot).variant = null;
+            Outfit.changed();
+            dress();
+            mode(-1, -1);
+        }, null);
+        String query = search.getValue().strip().toLowerCase();
+        List<SkinVariants.Variant> list = new ArrayList<>();
+        for (var v : family.variants()) if (query.isEmpty() || v.name().toLowerCase().contains(query)) list.add(v);
+        int cols = rw / CELL;
+        int rows = (h - 72) / CELL;
+        int total = (list.size() + cols - 1) / cols;
+        scroll = Math.clamp(scroll, 0, Math.max(0, total - rows));
+        for (int i = 0; i < rows * cols; i++) {
+            int index = scroll * cols + i;
+            if (index >= list.size()) break;
+            var v = list.get(index);
+            int ix = rx + i % cols * CELL;
+            int iy = y + 64 + i / cols * CELL;
+            boolean over = Ui.over(mouseX, mouseY, ix, iy, CELL, CELL);
+            if (over) g.fill(ix, iy, ix + CELL, iy + CELL, 0x40FFFFFF);
+            g.item(SkinVariants.icon(family, v), ix + 1, iy + 1);
+            if (look != null && v.id().equals(look.variant)) g.outline(ix, iy, CELL, CELL, 0xFF55FF55);
+            areas.add(new Area(ix, iy, CELL, CELL, () -> {
+                Outfit.edit(slot).variant = v.id();
+                Outfit.changed();
+                dress();
+                mode(-1, -1);
+            }, null));
+            if (over) tip = List.of(Component.literal(v.name()), Component.literal("Click to wear this color").withStyle(ChatFormatting.DARK_GRAY));
+        }
+        if (list.isEmpty()) g.text(font, "Nothing matches.", rx + 4, y + 66, 0xFFAAAAAA, false);
     }
 
     @Override

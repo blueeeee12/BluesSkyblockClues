@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased
+
+- Removed custom runes from the armor customizer.
+- Removed the Bazaar order list and undercut alerts, the blood camp helper, and the boss splits and slayer timer on screen (both now go to chat).
+- Item value tooltip shows the item's own price as well as what's applied to it.
+- Storage: opening Storage shows every Ender Chest page and backpack at once, with a search; click anywhere on a page to open it.
+- Profit trackers only show where you do that activity: slayer while you have a quest, foraging on foraging islands, fishing while you fish, Garden in the Garden.
+- Mayor display, with a separate Show perks toggle. Ether warp overlay moved to General > Utilities.
+- Hide players near NPCs (replaces hiding every nearby player).
+- Slayer helpers (outline, egg sacs, beacons, skulls, pillars, the boss health bar) only follow your own boss. Boss health bar only shows real bosses.
+- Cookie time shows days, hours and minutes, counting down, and reads the exact time from the SkyBlock Menu.
+- Ability cooldowns on your hotbar slots, including a second ability like the Hyperion's Wither Shield.
+- Reforge panel redone: click a reforge to make it your target; the Reforge button stops once the item has it (shift to override).
+- Sweep on trees: the logs one chop would break are outlined, and the Sweep display says how many.
+- Profit trackers for slayers, foraging, fishing and the Garden (pest drops included).
+- Experimentation Table: tells you when an add-on has given all its extra Superpairs clicks; Chronomatron reads the notes by color; Superpairs keeps turned-over cards showing.
+- Garden: outlines plots with pests, a plot teleport grid next to your inventory, a visitor shopping list, and a mouse lock key.
+- Fishing hook timer over your crosshair (Hypixel's countdown or time since cast), and price commands from Feesh: /bscpetprices, /bscgearprices, /bscfearmongerer, /bscjunkerjoel, /bscterry, /bscbests.
+- Fishing features from Feesh (credited): sea creature and rare drop alerts, party sharing and !bsc party commands, a sea creature tracker, bait and nearby counts, item slot text, hiding hooks and players by your bobber, and personal bests.
+- Armor customizer: head skins no longer get a color tint. Their color button opens a picker with every color the skin comes in (Glacial Divan, Blazing Crimson, Wither Goggles, Necron and 60-some more).
+- Runes with models (Flower Carpet, Golden and Rainbow Carpet, Ice Skates, Clouds, Flowing Fall, Antlers, Crowned, Blazing Sun, Spellbound, Rainy Day, Smitten, Blooming, Ornamental, Peafowl, Turkey, Prancing and Super Pumpkin, Sunny Spiral, Primal Fear, Harmony) now show models around you instead of plain particles.
+- Mining text (profit, item and powder trackers, commissions, drill fuel, Pristine, Sky Mall, Fetchur, mining events, King Talisman) only shows on mining islands; the per-feature island toggles are gone.
+- Removed the low air warning.
+- Settings menu: the collection tracker has its own tab under General, and Performance, Menu and the old Looks tabs are under a new Misc heading.
+- Museum: the tooltip now also says when an item is in your Museum, and updates as soon as you donate it, look at it in the Museum menu, or walk past it in your Museum.
+- Updater: a newer jar you put in yourself is no longer swapped back for the last release.
+- Crystal Hollows structure scanner: Khazad-dûm is found from its barrier blocks alone (no lava needed under them).
+- Armor customizer: looks that use another item's look no longer reset to the real item after rejoining (they wait for the item list to load).
+- Armor customizer: the color button now recolors head skins too, not just leather.
+- Armor customizer: new Rune button on each piece and the held item. It opens a picker like the skin picker that only lists runes that go on that piece (helmet, chestplate or boots runes; weapon, bow, axe or farming runes for the held item). Runes give off matching particles around you (only you see them), even with all particles hidden.
+- Removed the health and mana bars (Hypixel's action bar already shows them).
+- Livid (floor 5): the real Livid gets a tight outline in its own color, found from the colored wool in the boss room once your blindness wears off, and it follows that Livid. The starred mob outline no longer grabs a Livid clone and gets stuck on it.
+- Secret routes no longer show two different routes in bigger rooms. A room found again from a part that hadn't loaded made a second copy with its own route; now it joins the one already known.
+- Terminals use Odin's solver: Rubix keeps its colour once picked and says left or right clicks, Melody follows the lit button, Starts With remembers what you clicked.
+- Terminals block wrong clicks (hold shift to click anyway): wrong slots, the wrong number, the wrong mouse button on Rubix, and Melody's button until it's time.
+- Devices use Odin's solvers: Simon Says from the lights going out (with the first round fixed the way Odin does it), Arrow Align from its nine known layouts, and Sharpshooter's target plus the ones already hit. Wrong Simon Says buttons and arrows that are already right get blocked (sneak to override).
+
 ## 1.1.2 (2026-12-18)
 
 - Croesus overlay, in place of the reward chest profit panel: in Croesus's page for a past run, and the chest picker after a dungeon or Kuudra run, every chest shows its profit (loot minus coins and key) and the best one gets a green border, with a list beside the menu. It reads each chest's tooltip, so it doesn't depend on the menu's title.

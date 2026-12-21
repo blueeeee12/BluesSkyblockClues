@@ -139,7 +139,8 @@ public class Scanner {
         add("Goblin Queen's Den", Scanner::goblin, 0, 5, 0, STONE, DARK_LOG + " x4", "cauldron|water_cauldron");
         add("Lost Precursor City", Scanner::precursor, 24, 0, -17,
                 "cobblestone x4", "cobblestone_stairs", "polished_andesite x2", "dark_oak_stairs");
-        add("Khazad-dûm", p -> p.getY() < 80, 0, 1, 0, "lava", "barrier x10");
+        // Only barrier blocks: a stack of them, found from its bottom one
+        add("Khazad-dûm", p -> p.getY() < 80, 0, 0, 0, "barrier x10");
         add("King Yolkar", Scanner::goblin, 1, -1, 2, "*_wool", "dark_oak_stairs x3");
         add("Fairy Grotto", p -> true, 0, 0, 0, "magenta_stained_glass|magenta_stained_glass_pane");
         add("Dragon's Lair", p -> true, 0, -3, 5,
@@ -261,6 +262,9 @@ public class Scanner {
         // The Crystal Nucleus has magenta glass of its own, and no structure is inside it
         if (base.getX() >= 463 && base.getX() <= 564 && base.getZ() >= 462 && base.getZ() <= 565
                 && base.getY() >= 60) return;
+        // A barrier stack is matched from its lowest barrier, so the waypoint doesn't land halfway up it
+        if (shape.place().startsWith("Khazad")
+                && shape.column().getFirst().matches(chunk.getBlockState(pos.set(base.getX(), base.getY() - 1, base.getZ())))) return;
         for (int i = 0; i < shape.column().size(); i++) {
             pos.set(base.getX(), base.getY() + i, base.getZ());
             if (!shape.column().get(i).matches(chunk.getBlockState(pos))) return;

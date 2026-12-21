@@ -33,10 +33,6 @@ public class BossSplits {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay) onChat(Hy.plain(message.getString()));
         });
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("bluesskyblockclues", "bosssplits"), (g, delta) -> {
-            if (!Settings.get().bossSplits || Hud.editing() || splits.isEmpty()) return;
-            Hud.draw(g, "bosssplits", lines());
-        });
     }
 
     static void onChat(String text) {
@@ -50,14 +46,31 @@ public class BossSplits {
                 end = 0;
                 fight = kind;
             }
+            // The phase before this one is done: say how long it took
+            if (!splits.isEmpty()) say(splits.getLast().name() + " took " + secs(now - splits.getLast().start()));
             splits.add(new Split(f7 != null ? f7 : kuudra, now));
             return;
         }
-        if (!splits.isEmpty() && end == 0 && (text.contains("> EXTRA STATS <") || text.contains("KUUDRA DOWN!"))) end = now;
+        if (!splits.isEmpty() && end == 0 && (text.contains("> EXTRA STATS <") || text.contains("KUUDRA DOWN!"))) {
+            end = now;
+            say(splits.getLast().name() + " took " + secs(now - splits.getLast().start()) + ". Total: " + secs(now - splits.getFirst().start()));
+        }
         if (text.startsWith("[NPC] Mort: Here, I found this map")) {
             splits.clear();
             fight = "";
         }
+    }
+
+    private static String secs(long millis) {
+        return millis >= 60_000 ? String.format("%d:%04.1f", millis / 60_000, millis % 60_000 / 1000.0) : String.format("%.1fs", millis / 1000.0);
+    }
+
+    // Splits go to your chat only (nothing is sent to anyone else)
+    private static void say(String text) {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null || !Settings.get().bossSplits) return;
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("[BluesSkyblockClues] " + (fight.equals("Kuudra") ? "Kuudra: " : "F7: ") + text)
+                .withStyle(net.minecraft.ChatFormatting.GOLD));
     }
 
     // The phase you're in now, like "Terminals", or "" outside these fights

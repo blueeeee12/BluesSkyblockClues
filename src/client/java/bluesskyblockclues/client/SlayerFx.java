@@ -50,6 +50,8 @@ public class SlayerFx {
     private static String shield = "";
     private static long shieldAt;
     private static int tick;
+    // Your own boss's name tag: the one with "Spawned by: <you>" under it. Other players' bosses are left alone
+    private static Entity myBoss;
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(SlayerFx::tick);
@@ -72,6 +74,46 @@ public class SlayerFx {
         boomSince = 0;
         shield = "";
         Alerts.clearAll();
+    }
+
+    // Finds your boss among the slayer bosses nearby
+    static Entity findMyBoss(Minecraft client) {
+        String me = client.player.getGameProfile().name();
+        List<Entity> mine = new ArrayList<>();
+        List<Entity> tags = new ArrayList<>();
+        for (Entity entity : client.level.entitiesForRendering()) {
+            String name = plain(entity);
+            if (name == null) continue;
+            if (name.strip().equals("Spawned by: " + me)) mine.add(entity);
+            else for (String boss : BOSS_NAMES) if (name.contains(boss)) tags.add(entity);
+        }
+        Entity best = null;
+        double bestD = 3 * 3;
+        for (Entity tag : tags) {
+            for (Entity by : mine) {
+                double dx = tag.getX() - by.getX(), dz = tag.getZ() - by.getZ(), dy = Math.abs(tag.getY() - by.getY());
+                double d = dx * dx + dz * dz;
+                if (dy < 2.5 && d < bestD) {
+                    bestD = d;
+                    best = tag;
+                }
+            }
+        }
+        return best;
+    }
+
+    // Whether a slayer boss name tag is your boss's
+    static boolean isMine(Entity tag) {
+        return myBoss != null && (tag == myBoss || tag.distanceToSqr(myBoss) < 1.5 * 1.5);
+    }
+
+    static Entity myBoss() {
+        return myBoss;
+    }
+
+    // Near enough to your boss to be part of its fight
+    private static boolean nearMine(Entity entity) {
+        return myBoss != null && entity.distanceToSqr(myBoss) < 24 * 24;
     }
 
     static String plain(Entity entity) {
@@ -101,6 +143,7 @@ public class SlayerFx {
             return;
         }
         idle = false;
+        myBoss = findMyBoss(client);
         eggs.clear();
         skulls.clear();
         flying.clear();
@@ -115,9 +158,9 @@ public class SlayerFx {
         for (Entity entity : client.level.entitiesForRendering()) {
             String name = plain(entity);
             if (name != null) {
-                for (String boss : BOSS_NAMES) {
-                    if (name.contains(boss) && entity.distanceToSqr(client.player) < 64 * 64) bossHere = true;
-                }
+                if (entity == myBoss && entity.distanceToSqr(client.player) < 64 * 64) bossHere = true;
+                // Everything below belongs to a boss fight: only yours counts
+                if (!nearMine(entity)) continue;
                 if (name.contains("Boom!")) boom = true;
                 Matcher egg = EGG.matcher(name.strip());
                 if (egg.matches()) eggs.add(entity);
@@ -137,7 +180,7 @@ public class SlayerFx {
                         shieldNow = word;
                     }
                 }
-            } else if (entity instanceof ArmorStand stand) {
+            } else if (entity instanceof ArmorStand stand && nearMine(stand)) {
                 ItemStack head = stand.getItemBySlot(EquipmentSlot.HEAD);
                 // Only Nukekubi Fixations, by their skin. Other heads around the boss are decoration
                 if (head.is(Items.PLAYER_HEAD) && Skins.hash(head).equals(NUKEKUBI)) heads.add(stand);

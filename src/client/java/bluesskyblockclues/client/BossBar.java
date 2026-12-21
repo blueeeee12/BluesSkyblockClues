@@ -20,6 +20,18 @@ public class BossBar {
     private static final Pattern HP = Pattern.compile("(?:^|\\s)([\\d.,]+[kKmMbB]?)(?:/([\\d.,]+[kKmMbB]?))?\\u2764");
     private static final Pattern DAMAGE = Pattern.compile("^[\\u2727\\u2728\\u272F\\u2764\\u2694\\u2620\\u262C\\u2E15\\u273A\\u2741\\u2742\\u00B7+\\-\\s]*([\\d,]{1,15})[\\u2727\\u2728\\u272F\\u2764\\u2694\\u2620\\u262C\\u2E15\\u273A\\u2741\\u2742\\u00B7+\\-\\s]*$");
     static final int WIDTH = 140, HEIGHT = 18;
+    // Real bosses only: slayer, dungeon, Kuudra, Crimson Isle, fishing, event and other world bosses
+    private static final String[] BOSSES = {"Revenant Horror", "Atoned Horror", "Tarantula Broodfather", "Conjoined Brood",
+            "Sven Packmaster", "Voidgloom Seraph", "Inferno Demonlord", "Bloodfiend", "Bonzo", "Scarf", "The Professor",
+            "Thorn", "Livid", "Sadan", "Maxor", "Storm", "Goldor", "Necron", "Wither King", "Kuudra", "Ashfang",
+            "Bladesoul", "Barbarian Duke X", "Mage Outlaw", "Magma Boss", "Vanquisher", "Arachne", "Broodmother",
+            "Dragon", "Endstone Protector", "Headless Horseman", "Thunder", "Lord Jawbus", "Ragnarok", "Reindrake",
+            "Yeti", "Great White Shark", "The Loch Emperor", "Water Hydra", "Sea Emperor", "Titanoboa", "Wiki Tiki",
+            "Minos Inquisitor", "Minos Champion", "Bal", "Corleone", "Dukes", "Matcho", "Rat King", "Grim Reaper",
+            "Phantom Fisher", "Horseman", "Bacte", "Dante", "Plhlegblast", "Fire Eel", "Nessie", "Frog Prince",
+            "Giant Isopod", "Silkbreeze", "Leech Supreme", "Mutant Nether Wart", "Shinyfish"};
+    private static final java.util.Set<String> SLAYERS = java.util.Set.of("Revenant Horror", "Atoned Horror",
+            "Tarantula Broodfather", "Conjoined Brood", "Sven Packmaster", "Voidgloom Seraph", "Inferno Demonlord", "Bloodfiend");
 
     private static String name = "";
     private static double hp, max;
@@ -80,9 +92,13 @@ public class BossBar {
             if (!s.bossHp || stand.distanceToSqr(client.player) > 30 * 30) continue;
             Matcher m = HP.matcher(text);
             if (!m.find()) continue;
+            String boss = bossName(text);
+            if (boss == null) continue;
+            // Someone else's slayer boss isn't yours to watch
+            if (SLAYERS.contains(boss) && !SlayerFx.isMine(stand)) continue;
             double cur = Hy.number(m.group(1));
             double most = m.group(2) == null ? cur : Hy.number(m.group(2));
-            if (most > bestMax && most >= 1_000_000) {
+            if (most > bestMax) {
                 bestMax = most;
                 bestHp = cur;
                 bestName = MobGlow.baseName(text).isEmpty() ? text.substring(0, Math.max(0, m.start())).strip() : MobGlow.baseName(text);
@@ -92,6 +108,20 @@ public class BossBar {
         hp = bestHp;
         max = bestMax == bestHp && bestName.isEmpty() ? 0 : bestMax;
         if (counted.size() > 500) counted.clear();
+    }
+
+    // The boss a name tag names, or null when it isn't one
+    static String bossName(String text) {
+        for (String boss : BOSSES) {
+            int at = text.indexOf(boss);
+            if (at < 0) continue;
+            // Whole words only, so "Bal" doesn't match "Balloon"
+            boolean startOk = at == 0 || !Character.isLetter(text.charAt(at - 1));
+            int end = at + boss.length();
+            boolean endOk = end >= text.length() || !Character.isLetter(text.charAt(end));
+            if (startOk && endOk) return boss;
+        }
+        return null;
     }
 
     static boolean damageForTest(String text) {

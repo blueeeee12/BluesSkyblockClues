@@ -234,7 +234,12 @@ public class Updater {
         try (JarFile jar = new JarFile(installed.toFile())) {
             Manifest manifest = jar.getManifest();
             String built = manifest == null ? null : manifest.getMainAttributes().getValue("Bluesskyblockclues-Built");
-            return built != null && Instant.parse(asset.get("updated_at").getAsString()).isAfter(Instant.parse(built));
+            if (built == null) return false;
+            Instant released = Instant.parse(asset.get("updated_at").getAsString());
+            // The build date can be stale (Gradle reuses it between builds), so a jar that was put in place after the
+            // release came out is never swapped for it either
+            Instant placed = Files.getLastModifiedTime(installed).toInstant();
+            return released.isAfter(Instant.parse(built)) && released.isAfter(placed);
         }
     }
 

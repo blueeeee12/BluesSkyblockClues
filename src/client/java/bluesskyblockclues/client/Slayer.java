@@ -27,11 +27,6 @@ public class Slayer {
                 onMessage(ChatFormatting.stripFormatting(message.getString()), System.currentTimeMillis());
             }
         });
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("bluesskyblockclues", "slayer"), (graphics, delta) -> {
-            if (!Settings.get().slayer || Hud.editing() || Minecraft.getInstance().player == null) return;
-            List<String> lines = lines(System.currentTimeMillis());
-            if (!lines.isEmpty()) Hud.draw(graphics, "slayer", lines);
-        });
     }
 
     static String time(long millis) {
@@ -51,6 +46,8 @@ public class Slayer {
         if (line.equalsIgnoreCase("SLAY THE BOSS!")) {
             bossAt = now;
             lastSpawn = questAt == 0 ? -1 : now - questAt;
+            var me = Minecraft.getInstance().player;
+            if (me != null && lastSpawn >= 0) me.sendSystemMessage(Component.literal("[BluesSkyblockClues] Boss spawned in " + time(lastSpawn)).withStyle(ChatFormatting.GOLD));
             if (lastSpawn >= 0) {
                 spawns++;
                 totalSpawn += lastSpawn;
@@ -67,7 +64,7 @@ public class Slayer {
             totalKill += lastKill;
             bestKill = bestKill < 0 ? lastKill : Math.min(bestKill, lastKill);
             var player = Minecraft.getInstance().player;
-            if (player != null && Settings.get().slayerChat) {
+            if (player != null) {
                 String spawn = lastSpawn >= 0 ? "spawn " + time(lastSpawn) + ", " : "";
                 String total = lastSpawn >= 0 ? ", total " + time(lastSpawn + lastKill) : "";
                 player.sendSystemMessage(Component.literal("[BluesSkyblockClues] Slayer splits: " + spawn + "kill " + time(lastKill)

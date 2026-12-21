@@ -91,6 +91,11 @@ public class Stats {
     }
 
     // The island you are on, from the tab list
+    // Your Sweep from the Stats widget, or -1 when it isn't shown there
+    static double sweep() {
+        return values.getOrDefault("Sweep", -1.0);
+    }
+
     public static String area() {
         return area;
     }
@@ -180,7 +185,11 @@ public class Stats {
             var held = client.player.getMainHandItem();
             boolean axe = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held.getItem()).getPath().endsWith("_axe");
             if (values.containsKey("Sweep") && (axe || area.contains("Galatea") || area.contains("Park"))) {
-                Hud.draw(graphics, "sweep", List.of("Sweep: " + format(values.get("Sweep"))));
+                List<String> sweepLines = new ArrayList<>();
+                sweepLines.add("Sweep: " + format(values.get("Sweep")));
+                String looked = SweepOverlay.summary();
+                if (!looked.isEmpty()) sweepLines.add(looked);
+                Hud.draw(graphics, "sweep", sweepLines);
             } else if (axe && !values.containsKey("Sweep")) {
                 Hud.draw(graphics, "sweep", List.of("Sweep: add it to the Stats widget in /tablist"));
             }

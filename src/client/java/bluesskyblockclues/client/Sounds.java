@@ -25,7 +25,9 @@ public class Sounds {
             new Group("Anvils", List.of("minecraft:block.anvil.")),
             new Group("XP orbs", List.of("minecraft:entity.experience_orb.")),
             new Group("Villagers", List.of("minecraft:entity.villager.")),
-            new Group("Wolves", List.of("minecraft:entity.wolf")));
+            new Group("Wolves", List.of("minecraft:entity.wolf")),
+            new Group("Totems (Reindrake gifts)", List.of("minecraft:item.totem.use")),
+            new Group("Dolphins", List.of("minecraft:entity.dolphin.")));
 
     // Newest last, so you can find whatever just annoyed you
     private static final Set<String> recent = new LinkedHashSet<>();
