@@ -1,8 +1,7 @@
 # Changelog
 
-## Unreleased
+## 1.1.3 (2026-12-21)
 
-- Removed custom runes from the armor customizer.
 - Removed the Bazaar order list and undercut alerts, the blood camp helper, and the boss splits and slayer timer on screen (both now go to chat).
 - Item value tooltip shows the item's own price as well as what's applied to it.
 - Storage: opening Storage shows every Ender Chest page and backpack at once, with a search; click anywhere on a page to open it.
@@ -20,7 +19,6 @@
 - Fishing hook timer over your crosshair (Hypixel's countdown or time since cast), and price commands from Feesh: /bscpetprices, /bscgearprices, /bscfearmongerer, /bscjunkerjoel, /bscterry, /bscbests.
 - Fishing features from Feesh (credited): sea creature and rare drop alerts, party sharing and !bsc party commands, a sea creature tracker, bait and nearby counts, item slot text, hiding hooks and players by your bobber, and personal bests.
 - Armor customizer: head skins no longer get a color tint. Their color button opens a picker with every color the skin comes in (Glacial Divan, Blazing Crimson, Wither Goggles, Necron and 60-some more).
-- Runes with models (Flower Carpet, Golden and Rainbow Carpet, Ice Skates, Clouds, Flowing Fall, Antlers, Crowned, Blazing Sun, Spellbound, Rainy Day, Smitten, Blooming, Ornamental, Peafowl, Turkey, Prancing and Super Pumpkin, Sunny Spiral, Primal Fear, Harmony) now show models around you instead of plain particles.
 - Mining text (profit, item and powder trackers, commissions, drill fuel, Pristine, Sky Mall, Fetchur, mining events, King Talisman) only shows on mining islands; the per-feature island toggles are gone.
 - Removed the low air warning.
 - Settings menu: the collection tracker has its own tab under General, and Performance, Menu and the old Looks tabs are under a new Misc heading.
@@ -28,8 +26,6 @@
 - Updater: a newer jar you put in yourself is no longer swapped back for the last release.
 - Crystal Hollows structure scanner: Khazad-dûm is found from its barrier blocks alone (no lava needed under them).
 - Armor customizer: looks that use another item's look no longer reset to the real item after rejoining (they wait for the item list to load).
-- Armor customizer: the color button now recolors head skins too, not just leather.
-- Armor customizer: new Rune button on each piece and the held item. It opens a picker like the skin picker that only lists runes that go on that piece (helmet, chestplate or boots runes; weapon, bow, axe or farming runes for the held item). Runes give off matching particles around you (only you see them), even with all particles hidden.
 - Removed the health and mana bars (Hypixel's action bar already shows them).
 - Livid (floor 5): the real Livid gets a tight outline in its own color, found from the colored wool in the boss room once your blindness wears off, and it follows that Livid. The starred mob outline no longer grabs a Livid clone and gets stuck on it.
 - Secret routes no longer show two different routes in bigger rooms. A room found again from a part that hadn't loaded made a second copy with its own route; now it joins the one already known.
